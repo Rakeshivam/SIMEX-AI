@@ -201,3 +201,74 @@ export const SIMEX_SPRINT3_COPY: Record<
       "प्रथम चरण में स्कूल व इंजीनियरिंग पाठ्यक्रम सक्रिय हैं। जीवंत मॉड्यूल देखने के लिए ऊपर स्तर बदलें।",
   },
 };
+
+export const SIMEX_SHADOWS = {
+  softCard: "0 6px 18px -2px rgba(23, 26, 38, 0.07)",
+  glowBlue: "0 8px 20px -4px rgba(65, 105, 225, 0.28)",
+  glowViolet: "0 8px 20px -4px rgba(139, 92, 246, 0.28)",
+} as const;
+
+export const SIMEX_SPRINT4_COPY: Record<
+  LanguageCode,
+  {
+    navHome: string;
+    navExplore: string;
+    navPlayer: string;
+    navLabs: string;
+    navAiTutor: string;
+    navAccount: string;
+    launch3dCta: string;
+    componentOutlineTitle: string;
+    layersTitle: string;
+    resetView: string;
+    playAnimation: string;
+    pauseAnimation: string;
+    saveProgress: string;
+    stateSaved: string;
+    tabExplain: string;
+    tabExperiment: string;
+    tabQuiz: string;
+    arMobileNotice: string;
+  }
+> = {
+  en: {
+    navHome: "Home",
+    navExplore: "Explore",
+    navPlayer: "3D Workspace",
+    navLabs: "Virtual Labs",
+    navAiTutor: "AI Tutor",
+    navAccount: "Profile",
+    launch3dCta: "Open 3D Experience",
+    componentOutlineTitle: "Component Tree",
+    layersTitle: "Visible Layers",
+    resetView: "Reset Camera",
+    playAnimation: "Play Cycle",
+    pauseAnimation: "Pause Cycle",
+    saveProgress: "Save State",
+    stateSaved: "Progress & camera saved",
+    tabExplain: "Explain",
+    tabExperiment: "Experiment",
+    tabQuiz: "Quiz",
+    arMobileNotice: "Markerless Desk AR runs on SIMEX AI Mobile (Android ARCore / iOS ARKit).",
+  },
+  hi: {
+    navHome: "होम",
+    navExplore: "खोजें",
+    navPlayer: "त्रिविमीय कार्यक्षेत्र",
+    navLabs: "वर्चुअल लैब",
+    navAiTutor: "स्मार्ट ट्यूटर",
+    navAccount: "प्रोफ़ाइल",
+    launch3dCta: "त्रिविमीय अनुभव खोलें",
+    componentOutlineTitle: "भाग सूची",
+    layersTitle: "दृश्य परतें",
+    resetView: "कैमरा रीसेट",
+    playAnimation: "चक्र चलाएं",
+    pauseAnimation: "रोकें",
+    saveProgress: "प्रगति सहेजें",
+    stateSaved: "प्रगति और दृश्य सहेजा गया",
+    tabExplain: "समझें",
+    tabExperiment: "प्रयोग",
+    tabQuiz: "प्रश्नोत्तरी",
+    arMobileNotice: "एआर मोड मोबाइल ऐप में समर्थित डिवाइस पर चलता है।",
+  },
+};

@@ -5,13 +5,10 @@ import { InfrastructureModule } from "./infrastructure/infrastructure.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { CatalogModule } from "./modules/catalog/catalog.module";
 import { ContextsModule } from "./modules/contexts/contexts.module";
-import {
-  AiModule,
-  ExperiencesModule,
-  SimulationsModule,
-  StudioModule,
-} from "./modules/domain-placeholders.modules";
+import { AiModule, SimulationsModule, StudioModule } from "./modules/domain-placeholders.modules";
+import { ExperiencesModule } from "./modules/experiences/experiences.module";
 import { HealthModule } from "./modules/health/health.module";
+import { LessonsModule } from "./modules/lessons/lessons.module";
 import { ProfilesModule } from "./modules/profiles/profiles.module";
 import { RecommendationsModule } from "./modules/recommendations/recommendations.module";
 
@@ -28,8 +25,9 @@ import { RecommendationsModule } from "./modules/recommendations/recommendations
     ProfilesModule,
     ContextsModule,
     CatalogModule,
-    RecommendationsModule,
     ExperiencesModule,
+    LessonsModule,
+    RecommendationsModule,
     SimulationsModule,
     AiModule,
     StudioModule,

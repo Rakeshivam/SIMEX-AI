@@ -10,6 +10,7 @@ import {
   otpRequestSchema,
   otpVerifySchema,
   registerRequestSchema,
+  saveLessonProgressSchema,
   unifiedSearchQuerySchema,
   updateLearningContextSchema,
   updateProfileSchema,
@@ -93,5 +94,15 @@ describe("@simex/validation", () => {
     expect(listCoursesQuerySchema.parse({ contextType: "SCHOOL", modality: "THREE_D" }).limit).toBe(20);
     expect(() => unifiedSearchQuerySchema.parse({ q: "   " })).toThrow();
     expect(unifiedSearchQuerySchema.parse({ q: "heart", lang: "hi" }).limit).toBe(12);
+    const saved = saveLessonProgressSchema.parse({
+      percentComplete: 65,
+      timeSpentDeltaSeconds: 120,
+      lastPositionState: {
+        selectedComponentId: "left_ventricle",
+        visibleLayerIds: ["chambers", "vessels"],
+        animationPlaying: true,
+      },
+    });
+    expect(saved.lastPositionState?.selectedComponentId).toBe("left_ventricle");
   });
 });

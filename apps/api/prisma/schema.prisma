@@ -78,6 +78,36 @@ enum ProgressStatus {
   COMPLETED
 }
 
+enum AssetType {
+  MODEL_GLB
+  TEXTURE
+  AUDIO
+  DIAGRAM
+  BUNDLE
+}
+
+enum AssetQualityTier {
+  LOW
+  MEDIUM
+  HIGH
+  AR_OPTIMIZED
+}
+
+enum AssetCompression {
+  NONE
+  DRACO
+  KTX2
+  DRACO_KTX2
+}
+
+enum ExperienceAssetRole {
+  PRIMARY_MODEL
+  FALLBACK_MODEL
+  ENVIRONMENT
+  THUMBNAIL
+  AUDIO_GUIDE
+}
+
 model User {
   id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email           String?    @unique
@@ -324,4 +354,80 @@ model LearningProgress {
   @@unique([learnerProfileId, lessonId])
   @@index([learnerProfileId, updatedAt])
   @@map("LearningProgress")
+}
+
+model Experience {
+  id                       String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                     String                @unique
+  titleI18n                Json                  @map("title_i18n")
+  descriptionI18n          Json                  @map("description_i18n")
+  primarySubject           String                @map("primary_subject")
+  recommendedContexts      LearningContextType[] @map("recommended_contexts")
+  supportsWeb3d            Boolean               @default(true) @map("supports_web_3d")
+  supportsMobile3d         Boolean               @default(true) @map("supports_mobile_3d")
+  supportsMarkerlessAr     Boolean               @default(false) @map("supports_markerless_ar")
+  defaultCameraPreset      Json                  @map("default_camera_preset")
+  arPlacementConfig        Json?                 @map("ar_placement_config")
+  layersJson               Json                  @map("layers_json")
+  animationsJson           Json                  @map("animations_json")
+  componentAnnotationsI18n Json                  @map("component_annotations_i18n")
+  status                   ContentStatus         @default(PUBLISHED)
+  currentVersion           Int                   @default(1) @map("current_version")
+  updatedAt                DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  assets ExperienceAsset[]
+
+  @@index([status, primarySubject])
+  @@map("Experiences")
+}
+
+model Asset {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug            String    @unique
+  assetType       AssetType @map("asset_type")
+  licenseType     String    @map("license_type")
+  attributionText String?   @map("attribution_text")
+  ownerOrg        String    @default("SIMEX AI") @map("owner_org")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  versions AssetVersion[]
+
+  @@map("Assets")
+}
+
+model AssetVersion {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assetId       String           @map("asset_id") @db.Uuid
+  version       Int
+  qualityTier   AssetQualityTier @map("quality_tier")
+  storageKey    String           @map("storage_key")
+  cdnUrl        String           @map("cdn_url")
+  mimeType      String           @default("model/gltf-binary") @map("mime_type")
+  compression   AssetCompression @default(DRACO_KTX2)
+  triangleCount Int              @map("triangle_count")
+  byteSize      Int              @map("byte_size")
+  sha256        String
+  isLatest      Boolean          @default(true) @map("is_latest")
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  asset            Asset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  experienceAssets ExperienceAsset[]
+
+  @@unique([assetId, version, qualityTier])
+  @@index([assetId, isLatest])
+  @@map("AssetVersions")
+}
+
+model ExperienceAsset {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  experienceId   String              @map("experience_id") @db.Uuid
+  assetVersionId String              @map("asset_version_id") @db.Uuid
+  role           ExperienceAssetRole @default(PRIMARY_MODEL)
+  manifestConfig Json?               @map("manifest_config")
+
+  experience   Experience   @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  assetVersion AssetVersion @relation(fields: [assetVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([experienceId, assetVersionId, role])
+  @@map("ExperienceAssets")
 }

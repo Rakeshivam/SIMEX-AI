@@ -2,17 +2,21 @@ import { SimexApiError } from "@simex/api-client";
 import type {
   CourseDetailResponse,
   CourseSummary,
+  ExperienceDetailResponse,
   HomeRecommendationsResponse,
   LanguageCode,
   LearningContextType,
+  LessonDetailResponse,
   SubjectSummary,
   UserProfileSummary,
 } from "@simex/types";
 import {
   SIMEX_BRAND,
+  SIMEX_COLORS_DARK,
   SIMEX_COLORS_LIGHT,
   SIMEX_SPRINT2_COPY,
   SIMEX_SPRINT3_COPY,
+  SIMEX_SPRINT4_COPY,
   formatContextBadgeLabel,
 } from "@simex/ui";
 import { normalizeLearnerIdentifier } from "@simex/validation";
@@ -20,10 +24,53 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { DEFAULT_WAVE_1_CONTEXT, MOBILE_PRIMARY_TABS, type MobileTabKey } from "./navigation/tabConfig";
 import {
+  buildMobile3dProgressPayload,
   createMobileApiClient,
   filterMobileCourses,
   getWave1ContextPresets,
 } from "./state/sessionModel";
+
+const MOBILE_FALLBACK_HEART: ExperienceDetailResponse = {
+  id: "mobile-fallback-heart",
+  slug: "human-heart-cutaway",
+  title: "Human Heart Cutaway",
+  description: "Explore cardiac chambers and systemic vessels on your device before launching Desk AR.",
+  primarySubject: "biology",
+  recommendedContexts: ["SCHOOL"],
+  supportsWeb3d: true,
+  supportsMobile3d: true,
+  supportsMarkerlessAr: true,
+  currentVersion: 1,
+  defaultTierAsset: null,
+  defaultCameraPreset: { position: [0.5, 0.3, 0.65], target: [0, 0, 0], fovDeg: 45 },
+  arPlacementConfig: null,
+  layers: [
+    { layerId: "chambers", label: "Chambers", nodeNames: ["mesh_ventricle_L"], defaultVisible: true },
+    { layerId: "vessels", label: "Major Vessels", nodeNames: ["mesh_aorta"], defaultVisible: true },
+  ],
+  animations: [{ clipId: "cardiac_cycle_72bpm", label: "Cardiac Cycle (72 BPM)", durationSec: 8, defaultLoop: true }],
+  components: [
+    {
+      componentId: "left_ventricle",
+      meshName: "mesh_ventricle_L",
+      layerId: "chambers",
+      title: "Left Ventricle",
+      summary: "Thickest muscular chamber pumping oxygenated blood into the aorta.",
+      cameraTarget: [0.06, -0.04, 0.02],
+      pinOffset: [0.1, -0.02, 0.08],
+    },
+    {
+      componentId: "aorta",
+      meshName: "mesh_aorta",
+      layerId: "vessels",
+      title: "Aortic Arch",
+      summary: "Largest systemic artery carrying oxygenated blood to the body.",
+      cameraTarget: [0.01, 0.26, 0.03],
+      pinOffset: [0.02, 0.34, 0.08],
+    },
+  ],
+  assetVariants: [],
+};
 
 export function MobileShell() {
   const [activeTab, setActiveTab] = useState<MobileTabKey>("Home");
@@ -48,6 +95,13 @@ export function MobileShell() {
   const [searchQuery, setSearchQuery] = useState("");
   const [courseDetail, setCourseDetail] = useState<CourseDetailResponse | null>(null);
 
+  // Sprint 4 3D Metadata & Lesson Inspector state
+  const [activeLesson, setActiveLesson] = useState<LessonDetailResponse | null>(null);
+  const [activeExperience, setActiveExperience] = useState<ExperienceDetailResponse | null>(null);
+  const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
+  const [visibleLayerIds, setVisibleLayerIds] = useState<string[]>([]);
+  const [exploredMap, setExploredMap] = useState<Record<string, boolean>>({});
+
   const client = useMemo(
     () =>
       createMobileApiClient(
@@ -59,6 +113,7 @@ export function MobileShell() {
 
   const sprint2Copy = SIMEX_SPRINT2_COPY[language];
   const sprint3Copy = SIMEX_SPRINT3_COPY[language];
+  const sprint4Copy = SIMEX_SPRINT4_COPY[language];
   const activeContextType: LearningContextType =
     profile?.activeContext?.contextType ?? DEFAULT_WAVE_1_CONTEXT;
   const presets = getWave1ContextPresets(language);
@@ -193,6 +248,76 @@ export function MobileShell() {
     }
   }
 
+  async function handleOpenLesson3d(lessonSlugOrId: string) {
+    setFeedback(null);
+    try {
+      const detail = await client.getLessonDetail(lessonSlugOrId, language);
+      const exp = detail.experience ?? MOBILE_FALLBACK_HEART;
+      setActiveLesson(detail);
+      setActiveExperience(exp);
+      setSelectedComponentId(
+        detail.progress?.lastPositionState?.selectedComponentId ?? exp.components[0]?.componentId ?? null
+      );
+      setVisibleLayerIds(
+        detail.progress?.lastPositionState?.visibleLayerIds ??
+          exp.layers.filter((l) => l.defaultVisible).map((l) => l.layerId)
+      );
+      setExploredMap({});
+    } catch {
+      setActiveLesson({
+        id: "mobile-fallback-lesson",
+        slug: lessonSlugOrId,
+        courseId: "mobile-fallback-course",
+        courseSlug: "class-10-life-processes-anatomy",
+        courseTitle: "Life Processes & Human Anatomy 3D",
+        chapterTitle: "Ch 6 · Transportation in Humans",
+        subjectSlug: "biology",
+        subjectColorHex: "#E11D48",
+        contextType: "SCHOOL",
+        title: "Human Heart & Double Circulation",
+        summary: "Inspect four chambers in interactive 3D.",
+        primaryModality: "MARKERLESS_AR",
+        estimatedMinutes: 12,
+        supports3d: true,
+        supportsAr: true,
+        supportsSimulation: false,
+        experienceSlug: "human-heart-cutaway",
+        simulationSlug: null,
+        requiredTier: "FREE",
+        curriculumCodes: ["CBSE_CLASS_10"],
+        keyTakeaways: [MOBILE_FALLBACK_HEART.description],
+        experience: MOBILE_FALLBACK_HEART,
+        progress: null,
+      });
+      setActiveExperience(MOBILE_FALLBACK_HEART);
+      setSelectedComponentId(MOBILE_FALLBACK_HEART.components[0]?.componentId ?? null);
+      setVisibleLayerIds(MOBILE_FALLBACK_HEART.layers.map((l) => l.layerId));
+      setExploredMap({});
+    }
+  }
+
+  async function handleSaveMobileProgress() {
+    if (!activeLesson || !activeExperience) return;
+    if (!profile) {
+      setFeedback("Sign in on Profile tab to save 3D mastery progress.");
+      setActiveTab("Profile");
+      return;
+    }
+    try {
+      const payload = buildMobile3dProgressPayload({
+        selectedComponentId,
+        visibleLayerIds,
+        totalComponents: activeExperience.components.length,
+        exploredCount: Math.max(1, Object.keys(exploredMap).length),
+        elapsedSeconds: 45,
+      });
+      const saved = await client.saveLessonProgress(activeLesson.id, payload);
+      setFeedback(`${sprint4Copy.stateSaved} (${saved.percentComplete}%)`);
+    } catch (err) {
+      setFeedback(err instanceof SimexApiError ? err.message : "Could not save lesson progress.");
+    }
+  }
+
   const visibleCourses = filterMobileCourses(courses, {
     labsOnly: activeTab === "Labs",
     subjectSlug: activeTab === "Explore" ? selectedSubjectSlug : "ALL",
@@ -202,9 +327,14 @@ export function MobileShell() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <View>
-          <Text style={styles.brand}>{SIMEX_BRAND.name}</Text>
-          <Text style={styles.tagline}>{SIMEX_BRAND.tagline}</Text>
+        <View style={styles.brandRow}>
+          <View style={styles.brandBadge}>
+            <Text style={styles.brandBadgeText}>S</Text>
+          </View>
+          <View>
+            <Text style={styles.brand}>{SIMEX_BRAND.name}</Text>
+            <Text style={styles.tagline}>{SIMEX_BRAND.tagline}</Text>
+          </View>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -222,16 +352,90 @@ export function MobileShell() {
 
         {feedback ? <Text style={styles.cardMeta}>{feedback}</Text> : null}
 
+        {activeLesson && activeExperience ? (
+          <View style={styles.darkStageCard}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text style={styles.darkStageKicker}>3D EXPERIENCE INSPECTOR · v{activeExperience.currentVersion}</Text>
+              <Pressable onPress={() => setActiveLesson(null)} style={{ minHeight: 36, justifyContent: "center" }}>
+                <Text style={{ color: "#93C5FD", fontWeight: "700", fontSize: 12 }}>Close ✕</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.darkStageTitle}>{activeLesson.title}</Text>
+            <Text style={styles.darkStageBody}>{activeExperience.description}</Text>
+
+            <Text style={styles.darkStageSub}>{sprint4Copy.componentOutlineTitle}</Text>
+            <View style={styles.chipRow}>
+              {activeExperience.components.map((comp) => {
+                const selected = comp.componentId === selectedComponentId;
+                return (
+                  <Pressable
+                    key={comp.componentId}
+                    onPress={() => {
+                      setSelectedComponentId(comp.componentId);
+                      setExploredMap((prev) => ({ ...prev, [comp.componentId]: true }));
+                    }}
+                    style={[styles.darkChip, selected && styles.darkChipActive]}
+                  >
+                    <Text style={styles.darkChipText}>{comp.title}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text style={styles.darkStageSub}>{sprint4Copy.layersTitle}</Text>
+            <View style={styles.chipRow}>
+              {activeExperience.layers.map((layer) => {
+                const on = visibleLayerIds.includes(layer.layerId);
+                return (
+                  <Pressable
+                    key={layer.layerId}
+                    onPress={() =>
+                      setVisibleLayerIds((prev) =>
+                        prev.includes(layer.layerId)
+                          ? prev.filter((id) => id !== layer.layerId)
+                          : [...prev, layer.layerId]
+                      )
+                    }
+                    style={[styles.darkChip, on && styles.darkChipLayerActive]}
+                  >
+                    <Text style={styles.darkChipText}>
+                      {on ? "✓ " : "○ "}
+                      {layer.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Pressable onPress={handleSaveMobileProgress} style={styles.primaryBtn}>
+              <Text style={styles.primaryBtnText}>{sprint4Copy.saveProgress}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {activeTab === "Home" && (
           <>
+            <View style={styles.darkStageCard}>
+              <Text style={styles.darkStageKicker}>WAVE 1 · FEATURED 3D</Text>
+              <Text style={styles.darkStageTitle}>
+                {activeContextType === "COLLEGE"
+                  ? "DC Electric Motor & Gear Trains 3D"
+                  : "Human Heart & Double Circulation 3D"}
+              </Text>
+              <Text style={styles.darkStageBody}>
+                {sprint3Copy.homeGreetingPrefix}, {profile?.displayName ?? "Learner"} ·{" "}
+                {sprint3Copy.dailyGoalLabel}: {homeFeed?.dailyGoal.completedMinutesToday ?? 0}/
+                {homeFeed?.dailyGoal.targetMinutes ?? 15}m
+              </Text>
+              <Pressable
+                onPress={() => void handleOpenLesson3d("human-heart-chambers")}
+                style={styles.primaryBtn}
+              >
+                <Text style={styles.primaryBtnText}>{sprint4Copy.launch3dCta}</Text>
+              </Pressable>
+            </View>
+
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>
-                {sprint3Copy.homeGreetingPrefix}, {profile?.displayName ?? "Learner"}
-              </Text>
-              <Text style={styles.cardBody}>
-                {sprint3Copy.dailyGoalLabel}: {homeFeed?.dailyGoal.completedMinutesToday ?? 0} /{" "}
-                {homeFeed?.dailyGoal.targetMinutes ?? 15} min
-              </Text>
               <TextInput
                 placeholder={sprint3Copy.searchPlaceholder}
                 value={searchQuery}
@@ -246,13 +450,16 @@ export function MobileShell() {
             {homeFeed?.continueLearning ? (
               <Pressable
                 onPress={() => {
-                  void handleOpenCourse(homeFeed.continueLearning!.courseSlug);
-                  setActiveTab("Explore");
+                  void handleOpenLesson3d(homeFeed.continueLearning!.lessonId);
                 }}
-                style={styles.primaryBtn}
+                style={styles.continueCard}
               >
-                <Text style={styles.primaryBtnText}>
-                  {sprint3Copy.continueLearningTitle}: {homeFeed.continueLearning.courseTitle}
+                <View style={styles.continueBadge}>
+                  <Text style={styles.continueBadgeText}>CONTINUE</Text>
+                </View>
+                <Text style={styles.sectionTitle}>{homeFeed.continueLearning.courseTitle}</Text>
+                <Text style={styles.cardBody}>
+                  {homeFeed.continueLearning.lessonTitle} · {homeFeed.continueLearning.percentComplete}%
                 </Text>
               </Pressable>
             ) : null}
@@ -364,9 +571,18 @@ export function MobileShell() {
                   <View key={ch.id} style={{ gap: 4 }}>
                     <Text style={styles.presetLabel}>{ch.title}</Text>
                     {ch.lessons.map((ls) => (
-                      <Text key={ls.id} style={styles.cardBody}>
-                        • {ls.title} ({ls.primaryModality})
-                      </Text>
+                      <Pressable
+                        key={ls.id}
+                        onPress={() => void handleOpenLesson3d(ls.slug)}
+                        style={styles.lessonRowBtn}
+                      >
+                        <Text style={styles.cardBody}>
+                          • {ls.title} ({ls.primaryModality})
+                        </Text>
+                        <Text style={{ fontSize: 12, fontWeight: "700", color: SIMEX_COLORS_LIGHT.brandPrimary }}>
+                          {sprint4Copy.launch3dCta}
+                        </Text>
+                      </Pressable>
                     ))}
                   </View>
                 ))}
@@ -511,7 +727,69 @@ const styles = StyleSheet.create({
     backgroundColor: SIMEX_COLORS_LIGHT.bgSurface,
   },
   brand: { fontSize: 16, fontWeight: "700", color: SIMEX_COLORS_LIGHT.brandPrimary },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  brandBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: SIMEX_COLORS_DARK.bgCanvas,
+    borderWidth: 1,
+    borderColor: SIMEX_COLORS_LIGHT.brandAccent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandBadgeText: { color: "#FFFFFF", fontWeight: "800", fontSize: 16 },
   tagline: { fontSize: 12, color: SIMEX_COLORS_LIGHT.textSecondary, marginTop: 2 },
+  darkStageCard: {
+    backgroundColor: SIMEX_COLORS_DARK.bgCanvas,
+    borderWidth: 1,
+    borderColor: SIMEX_COLORS_DARK.borderSubtle,
+    borderRadius: 18,
+    padding: 18,
+    gap: 10,
+  },
+  darkStageKicker: { fontSize: 11, fontWeight: "700", color: "#A78BFA" },
+  darkStageTitle: { fontSize: 19, fontWeight: "700", color: "#FFFFFF" },
+  darkStageBody: { fontSize: 13, color: "#CBD5E1", lineHeight: 19 },
+  darkStageSub: { fontSize: 12, fontWeight: "700", color: "#93C5FD", marginTop: 4 },
+  darkChip: {
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#334155",
+    backgroundColor: "#161B28",
+  },
+  darkChipActive: { borderColor: "#4169E1", backgroundColor: "#2948B8" },
+  darkChipLayerActive: { borderColor: "#8B5CF6", backgroundColor: "#2E1065" },
+  darkChipText: { color: "#F4F6FB", fontSize: 12, fontWeight: "600" },
+  continueCard: {
+    backgroundColor: "#EEF2FF",
+    borderWidth: 1,
+    borderColor: SIMEX_COLORS_LIGHT.brandPrimary,
+    borderRadius: 16,
+    padding: 16,
+    gap: 6,
+  },
+  continueBadge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: SIMEX_COLORS_LIGHT.brandPrimary,
+  },
+  continueBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
+  lessonRowBtn: {
+    minHeight: 48,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: SIMEX_COLORS_LIGHT.borderSubtle,
+    justifyContent: "center",
+    gap: 3,
+  },
   langToggle: {
     minHeight: 48,
     justifyContent: "center",

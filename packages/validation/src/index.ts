@@ -195,6 +195,49 @@ export const unifiedSearchQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(30).default(12),
 });
 
+export const listExperiencesQuerySchema = z.object({
+  subject: z.string().trim().min(1).optional(),
+  contextType: learningContextTypeSchema.optional(),
+  supportsAr: z
+    .string()
+    .optional()
+    .transform((v) => (v === "true" ? true : v === "false" ? false : undefined)),
+  q: z.string().trim().max(100).optional(),
+  qualityTier: qualityTierSchema.default("MEDIUM"),
+  lang: languageCodeSchema.optional(),
+  cursor: z.string().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const getExperienceQuerySchema = z.object({
+  qualityTier: qualityTierSchema.default("MEDIUM"),
+  lang: languageCodeSchema.optional(),
+});
+
+export const getAssetDownloadQuerySchema = z.object({
+  qualityTier: qualityTierSchema.default("MEDIUM"),
+});
+
+export const lessonPositionStateSchema = z.object({
+  activeStep: z.number().int().min(0).max(50).optional(),
+  selectedComponentId: z.string().min(1).nullable().optional(),
+  visibleLayerIds: z.array(z.string().min(1)).max(24).optional(),
+  cameraPosition: z.tuple([z.number(), z.number(), z.number()]).optional(),
+  cameraTarget: z.tuple([z.number(), z.number(), z.number()]).optional(),
+  animationPlaying: z.boolean().optional(),
+});
+
+export const saveLessonProgressSchema = z.object({
+  status: z.enum(["NOT_STARTED", "IN_PROGRESS", "COMPLETED"]).optional(),
+  percentComplete: z.number().min(0).max(100),
+  timeSpentDeltaSeconds: z.number().int().min(0).max(7200).default(0),
+  lastPositionState: lessonPositionStateSchema.optional(),
+});
+
+export type ListExperiencesQuery = z.infer<typeof listExperiencesQuerySchema>;
+export type GetExperienceQuery = z.infer<typeof getExperienceQuerySchema>;
+export type GetAssetDownloadQuery = z.infer<typeof getAssetDownloadQuerySchema>;
+export type SaveLessonProgressInput = z.infer<typeof saveLessonProgressSchema>;
 export type ListSubjectsQuery = z.infer<typeof listSubjectsQuerySchema>;
 export type ListCoursesQuery = z.infer<typeof listCoursesQuerySchema>;
 export type UnifiedSearchQuery = z.infer<typeof unifiedSearchQuerySchema>;

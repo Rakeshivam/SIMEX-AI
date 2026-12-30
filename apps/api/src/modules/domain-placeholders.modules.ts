@@ -1,9 +1,5 @@
 import { Module } from "@nestjs/common";
 
-/** Sprint 4+: Reusable 3D/AR experiences & versioned asset manifests */
-@Module({})
-export class ExperiencesModule {}
-
 /** Sprint 9+: Deterministic physics/chemistry/biology/engineering simulations */
 @Module({})
 export class SimulationsModule {}

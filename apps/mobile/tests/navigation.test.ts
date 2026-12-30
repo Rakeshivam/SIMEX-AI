@@ -1,8 +1,9 @@
-import { formatContextBadgeLabel } from "@simex/ui";
+import { SIMEX_SPRINT4_COPY, formatContextBadgeLabel } from "@simex/ui";
 import { describe, expect, it } from "vitest";
 import appConfig from "../app.json";
 import { DEFAULT_WAVE_1_CONTEXT, MOBILE_PRIMARY_TABS } from "../src/navigation/tabConfig";
 import {
+  buildMobile3dProgressPayload,
   createMobileApiClient,
   filterMobileCourses,
   getWave1ContextPresets,
@@ -86,5 +87,21 @@ describe("@simex/mobile Sprint 2 shell & onboarding", () => {
     expect(filterMobileCourses(sampleCourses, { labsOnly: true })).toHaveLength(1);
     expect(filterMobileCourses(sampleCourses, { searchQuery: "हृदय" })).toHaveLength(1);
     expect(filterMobileCourses(sampleCourses, { subjectSlug: "physics" })[0]?.slug).toBe("ohms");
+  });
+
+  it("builds valid Sprint 4 mobile 3D lesson progress payloads and exposes pure EN/HI labels", () => {
+    const payload = buildMobile3dProgressPayload({
+      selectedComponentId: "left_ventricle",
+      visibleLayerIds: ["chambers", "vessels"],
+      totalComponents: 4,
+      exploredCount: 2,
+      elapsedSeconds: 45,
+    });
+    expect(payload.status).toBe("IN_PROGRESS");
+    expect(payload.percentComplete).toBe(43);
+    expect(payload.lastPositionState?.selectedComponentId).toBe("left_ventricle");
+
+    expect(SIMEX_SPRINT4_COPY.en.launch3dCta).toBe("Open 3D Experience");
+    expect(/[A-Za-z]/.test(SIMEX_SPRINT4_COPY.hi.saveProgress)).toBe(false);
   });
 });

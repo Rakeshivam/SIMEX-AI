@@ -51,6 +51,12 @@ describe("@simex/api-client", () => {
     await client.getCourses({ subjectSlug: "biology", limit: 10 });
     await client.searchCatalog({ q: "heart", lang: "en", limit: 12 });
     await client.getHomeRecommendations("hi");
+    await client.getExperienceDetail("human-heart-cutaway", { qualityTier: "LOW", lang: "en" });
+    await client.saveLessonProgress("lesson-1", {
+      percentComplete: 50,
+      timeSpentDeltaSeconds: 30,
+      lastPositionState: { selectedComponentId: "left_ventricle" },
+    });
 
     expect(calls).toEqual([
       { url: "http://localhost:4000/v1/auth/otp/request", method: "POST" },
@@ -60,6 +66,8 @@ describe("@simex/api-client", () => {
       { url: "http://localhost:4000/v1/courses?subjectSlug=biology&limit=10", method: "GET" },
       { url: "http://localhost:4000/v1/search?q=heart&lang=en&limit=12", method: "GET" },
       { url: "http://localhost:4000/v1/recommendations/home?lang=hi", method: "GET" },
+      { url: "http://localhost:4000/v1/experiences/human-heart-cutaway?qualityTier=LOW&lang=en", method: "GET" },
+      { url: "http://localhost:4000/v1/lessons/lesson-1/progress", method: "PUT" },
     ]);
   });
 

@@ -4,6 +4,7 @@ import {
   WAVE_1_CURRICULA_SEED,
   WAVE_1_SUBJECTS_SEED,
 } from "../src/modules/catalog/wave1-seed-data";
+import { WAVE_1_EXPERIENCES_SEED } from "../src/modules/experiences/wave1-experiences-seed";
 
 const prisma = new PrismaClient();
 
@@ -168,6 +169,104 @@ export async function runWave1Seed(): Promise<void> {
           },
         });
       }
+    }
+  }
+
+  for (const exp of WAVE_1_EXPERIENCES_SEED) {
+    const experience = await prisma.experience.upsert({
+      where: { slug: exp.slug },
+      update: {
+        titleI18n: exp.titleI18n as object,
+        descriptionI18n: exp.descriptionI18n as object,
+        primarySubject: exp.primarySubject,
+        recommendedContexts: exp.recommendedContexts,
+        supportsWeb3d: exp.supportsWeb3d,
+        supportsMobile3d: exp.supportsMobile3d,
+        supportsMarkerlessAr: exp.supportsMarkerlessAr,
+        defaultCameraPreset: exp.defaultCameraPreset as object,
+        arPlacementConfig: (exp.arPlacementConfig ?? null) as object,
+        layersJson: exp.layers as object,
+        animationsJson: exp.animations as object,
+        componentAnnotationsI18n: exp.components as object,
+        status: "PUBLISHED",
+        currentVersion: exp.version,
+      },
+      create: {
+        slug: exp.slug,
+        titleI18n: exp.titleI18n as object,
+        descriptionI18n: exp.descriptionI18n as object,
+        primarySubject: exp.primarySubject,
+        recommendedContexts: exp.recommendedContexts,
+        supportsWeb3d: exp.supportsWeb3d,
+        supportsMobile3d: exp.supportsMobile3d,
+        supportsMarkerlessAr: exp.supportsMarkerlessAr,
+        defaultCameraPreset: exp.defaultCameraPreset as object,
+        arPlacementConfig: (exp.arPlacementConfig ?? null) as object,
+        layersJson: exp.layers as object,
+        animationsJson: exp.animations as object,
+        componentAnnotationsI18n: exp.components as object,
+        status: "PUBLISHED",
+        currentVersion: exp.version,
+      },
+    });
+
+    const asset = await prisma.asset.upsert({
+      where: { slug: `${exp.slug}-glb` },
+      update: { assetType: "MODEL_GLB", licenseType: "SIMEX_ORIGINAL_CC_BY" },
+      create: {
+        slug: `${exp.slug}-glb`,
+        assetType: "MODEL_GLB",
+        licenseType: "SIMEX_ORIGINAL_CC_BY",
+        ownerOrg: "SIMEX AI",
+      },
+    });
+
+    for (const variant of exp.assetVariants) {
+      const av = await prisma.assetVersion.upsert({
+        where: {
+          assetId_version_qualityTier: {
+            assetId: asset.id,
+            version: exp.version,
+            qualityTier: variant.qualityTier,
+          },
+        },
+        update: {
+          cdnUrl: variant.cdnUrl,
+          compression: variant.compression,
+          triangleCount: variant.triangleCount,
+          byteSize: variant.byteSize,
+          sha256: variant.sha256,
+          isLatest: true,
+        },
+        create: {
+          assetId: asset.id,
+          version: exp.version,
+          qualityTier: variant.qualityTier,
+          storageKey: `assets/${exp.slug}/v${exp.version}/${variant.qualityTier.toLowerCase()}.glb`,
+          cdnUrl: variant.cdnUrl,
+          compression: variant.compression,
+          triangleCount: variant.triangleCount,
+          byteSize: variant.byteSize,
+          sha256: variant.sha256,
+          isLatest: true,
+        },
+      });
+
+      await prisma.experienceAsset.upsert({
+        where: {
+          experienceId_assetVersionId_role: {
+            experienceId: experience.id,
+            assetVersionId: av.id,
+            role: "PRIMARY_MODEL",
+          },
+        },
+        update: {},
+        create: {
+          experienceId: experience.id,
+          assetVersionId: av.id,
+          role: "PRIMARY_MODEL",
+        },
+      });
     }
   }
 }

@@ -10,6 +10,10 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:all": "powershell -ExecutionPolicy Bypass -File scripts/dev.ps1",
+    "dev:setup": "powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 -Setup",
+    "infra:up": "docker compose -f infrastructure/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infrastructure/docker-compose.yml down",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

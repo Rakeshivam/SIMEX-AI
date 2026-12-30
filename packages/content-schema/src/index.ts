@@ -260,5 +260,41 @@ export const WAVE_1_HEART_MANIFEST_SAMPLE: ExperienceManifest = {
       cameraTarget: [0.06, -0.04, 0.02],
       pinOffset: [0.1, -0.02, 0.08],
     },
+    {
+      componentId: "aorta",
+      meshName: "mesh_aorta",
+      layerId: "vessels",
+      titleI18n: { en: "Aortic Arch", hi: "महाधमनी चाप" },
+      summaryI18n: {
+        en: "Largest elastic systemic artery carrying oxygenated blood from the left ventricle to all body organs.",
+        hi: "बाएँ निलय से शरीर के सभी अंगों तक ऑक्सीजन युक्त रक्त पहुंचाने वाली सबसे बड़ी धमनी।",
+      },
+      cameraTarget: [0.01, 0.26, 0.03],
+      pinOffset: [0.02, 0.34, 0.08],
+    },
+    {
+      componentId: "right_ventricle",
+      meshName: "mesh_ventricle_R",
+      layerId: "chambers",
+      titleI18n: { en: "Right Ventricle", hi: "दायाँ निलय" },
+      summaryI18n: {
+        en: "Lower-pressure muscular chamber pumping deoxygenated blood into the pulmonary artery toward the lungs.",
+        hi: "फेफड़ों की ओर कम दाब पर ऑक्सीजन-रहित रक्त पंप करने वाला कक्ष।",
+      },
+      cameraTarget: [-0.14, -0.06, 0.04],
+      pinOffset: [-0.22, -0.04, 0.1],
+    },
+    {
+      componentId: "bicuspid_valve",
+      meshName: "mesh_bicuspid_valve",
+      layerId: "chambers",
+      titleI18n: { en: "Bicuspid (Mitral) Valve", hi: "द्विवलनी कपाट" },
+      summaryI18n: {
+        en: "One-way valve preventing backflow from the left ventricle into the left atrium during systole.",
+        hi: "हृदय संकुचन के दौरान बाएँ निलय से बाएँ अलिंद में रक्त की उलटी गति रोकने वाला कपाट।",
+      },
+      cameraTarget: [0.08, 0.1, 0.05],
+      pinOffset: [0.22, 0.14, 0.12],
+    },
   ],
 };

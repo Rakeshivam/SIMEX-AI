@@ -301,3 +301,129 @@ export interface HomeRecommendationsResponse {
     occurredAt: string;
   }>;
 }
+
+export interface ExperienceAssetVariantView {
+  assetVersionId: string;
+  assetId: string;
+  qualityTier: QualityTier;
+  cdnUrl: string;
+  compression: "NONE" | "DRACO" | "KTX2" | "DRACO_KTX2";
+  triangleCount: number;
+  byteSize: number;
+  sha256: string;
+}
+
+export interface ExperienceComponentView {
+  componentId: string;
+  meshName: string;
+  layerId: string;
+  title: string;
+  summary: string;
+  cameraTarget: [number, number, number];
+  pinOffset: [number, number, number];
+}
+
+export interface ExperienceLayerView {
+  layerId: string;
+  label: string;
+  nodeNames: string[];
+  defaultVisible: boolean;
+}
+
+export interface ExperienceAnimationView {
+  clipId: string;
+  label: string;
+  durationSec: number;
+  defaultLoop: boolean;
+}
+
+export interface ExperienceSummaryView {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  primarySubject: string;
+  recommendedContexts: LearningContextType[];
+  supportsWeb3d: boolean;
+  supportsMobile3d: boolean;
+  supportsMarkerlessAr: boolean;
+  currentVersion: number;
+  defaultTierAsset: ExperienceAssetVariantView | null;
+}
+
+export interface ExperienceDetailResponse extends ExperienceSummaryView {
+  defaultCameraPreset: {
+    position: [number, number, number];
+    target: [number, number, number];
+    fovDeg: number;
+  };
+  arPlacementConfig: {
+    supportedSurfaces: Array<"HORIZONTAL" | "VERTICAL">;
+    physicalScaleMeters: number;
+    anchorPivot: "BOTTOM_CENTER" | "CENTER";
+    allowUserScale: boolean;
+    minScaleFactor: number;
+    maxScaleFactor: number;
+  } | null;
+  layers: ExperienceLayerView[];
+  animations: ExperienceAnimationView[];
+  components: ExperienceComponentView[];
+  assetVariants: ExperienceAssetVariantView[];
+}
+
+export interface AssetDownloadUrlResponse {
+  assetId: string;
+  assetVersionId: string;
+  qualityTier: QualityTier;
+  url: string;
+  sha256: string;
+  byteSize: number;
+  compression: "NONE" | "DRACO" | "KTX2" | "DRACO_KTX2";
+  expiresInSeconds: number;
+}
+
+export interface LessonProgressState {
+  activeStep?: number;
+  selectedComponentId?: string | null;
+  visibleLayerIds?: string[];
+  cameraPosition?: [number, number, number];
+  cameraTarget?: [number, number, number];
+  animationPlaying?: boolean;
+}
+
+export interface LessonProgressResponse {
+  id: string;
+  lessonId: string;
+  status: ProgressStatus;
+  percentComplete: number;
+  timeSpentSeconds: number;
+  lastPositionState: LessonProgressState | null;
+  completedAt: string | null;
+  updatedAt: string;
+}
+
+export interface LessonDetailResponse {
+  id: string;
+  slug: string;
+  courseId: string;
+  courseSlug: string;
+  courseTitle: string;
+  chapterTitle: string;
+  subjectSlug: string;
+  subjectColorHex: string;
+  contextType: LearningContextType;
+  title: string;
+  summary: string;
+  primaryModality: LearningModality;
+  estimatedMinutes: number;
+  supports3d: boolean;
+  supportsAr: boolean;
+  supportsSimulation: boolean;
+  experienceSlug: string | null;
+  simulationSlug: string | null;
+  requiredTier: SubscriptionTier;
+  curriculumCodes: string[];
+  keyTakeaways: string[];
+  experience: ExperienceDetailResponse | null;
+  progress: LessonProgressResponse | null;
+}

@@ -1,6 +1,11 @@
 import { SimexApiClient } from "@simex/api-client";
-import type { CourseSummary, LanguageCode, LearningContextType } from "@simex/types";
-import type { CreateLearningContextInput } from "@simex/validation";
+import type {
+  CourseSummary,
+  LanguageCode,
+  LearningContextType,
+  LessonProgressState,
+} from "@simex/types";
+import type { CreateLearningContextInput, SaveLessonProgressInput } from "@simex/validation";
 
 export interface MobileContextPreset {
   contextType: LearningContextType;
@@ -75,6 +80,31 @@ export function filterMobileCourses(
     }
     return true;
   });
+}
+
+export function buildMobile3dProgressPayload(opts: {
+  selectedComponentId: string | null;
+  visibleLayerIds: string[];
+  totalComponents: number;
+  exploredCount: number;
+  elapsedSeconds: number;
+}): SaveLessonProgressInput {
+  const ratio = Math.min(
+    95,
+    Math.max(25, Math.round((opts.exploredCount / Math.max(1, opts.totalComponents)) * 85))
+  );
+  const state: LessonProgressState = {
+    activeStep: 1,
+    selectedComponentId: opts.selectedComponentId,
+    visibleLayerIds: opts.visibleLayerIds,
+    animationPlaying: true,
+  };
+  return {
+    status: ratio >= 100 ? "COMPLETED" : "IN_PROGRESS",
+    percentComplete: ratio,
+    timeSpentDeltaSeconds: Math.max(5, Math.min(1800, opts.elapsedSeconds)),
+    lastPositionState: state,
+  };
 }
 
 export function createMobileApiClient(

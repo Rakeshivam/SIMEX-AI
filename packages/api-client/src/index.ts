@@ -1,15 +1,20 @@
 import type {
   ApiErrorEnvelope,
+  AssetDownloadUrlResponse,
   AuthSessionResponse,
   ConsentRecordSummary,
   CourseDetailResponse,
   CourseSummary,
   CursorPage,
   EnrollmentResponse,
+  ExperienceDetailResponse,
+  ExperienceSummaryView,
   HealthCheckResponse,
   HomeRecommendationsResponse,
   LanguageCode,
   LearningContextSummary,
+  LessonDetailResponse,
+  LessonProgressResponse,
   OtpRequestResponse,
   SubjectSummary,
   UnifiedSearchResponse,
@@ -19,11 +24,13 @@ import type {
   ConsentSubmissionInput,
   CreateLearningContextInput,
   ListCoursesQuery,
+  ListExperiencesQuery,
   ListSubjectsQuery,
   LoginRequestInput,
   OtpRequestInput,
   OtpVerifyInput,
   RegisterRequestInput,
+  SaveLessonProgressInput,
   UnifiedSearchQuery,
   UpdateLearningContextInput,
   UpdateProfileInput,
@@ -263,5 +270,51 @@ export class SimexApiClient {
     return this.request<HomeRecommendationsResponse>(
       `/recommendations/home${this.buildQuery({ lang })}`
     );
+  }
+
+  getExperiences(query: Partial<ListExperiencesQuery> = {}): Promise<CursorPage<ExperienceSummaryView>> {
+    return this.request<CursorPage<ExperienceSummaryView>>(
+      `/experiences${this.buildQuery({
+        subject: query.subject,
+        contextType: query.contextType,
+        supportsAr: query.supportsAr === undefined ? undefined : String(query.supportsAr),
+        q: query.q,
+        qualityTier: query.qualityTier,
+        lang: query.lang,
+        cursor: query.cursor,
+        limit: query.limit,
+      })}`
+    );
+  }
+
+  getExperienceDetail(
+    slugOrId: string,
+    opts?: { qualityTier?: string; lang?: LanguageCode }
+  ): Promise<ExperienceDetailResponse> {
+    return this.request<ExperienceDetailResponse>(
+      `/experiences/${encodeURIComponent(slugOrId)}${this.buildQuery({
+        qualityTier: opts?.qualityTier,
+        lang: opts?.lang,
+      })}`
+    );
+  }
+
+  getAssetDownloadUrl(assetId: string, qualityTier?: string): Promise<AssetDownloadUrlResponse> {
+    return this.request<AssetDownloadUrlResponse>(
+      `/assets/${encodeURIComponent(assetId)}/download-url${this.buildQuery({ qualityTier })}`
+    );
+  }
+
+  getLessonDetail(lessonIdOrSlug: string, lang?: LanguageCode): Promise<LessonDetailResponse> {
+    return this.request<LessonDetailResponse>(
+      `/lessons/${encodeURIComponent(lessonIdOrSlug)}${this.buildQuery({ lang })}`
+    );
+  }
+
+  saveLessonProgress(lessonId: string, input: SaveLessonProgressInput): Promise<LessonProgressResponse> {
+    return this.request<LessonProgressResponse>(`/lessons/${encodeURIComponent(lessonId)}/progress`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    });
   }
 }

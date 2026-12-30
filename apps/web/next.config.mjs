@@ -6,6 +6,7 @@ const nextConfig = {
     "@simex/api-client",
     "@simex/content-schema",
     "@simex/validation",
+    "three",
   ],
 };
 

@@ -6,6 +6,7 @@ import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.setup";
 import { PrismaService } from "../src/infrastructure/prisma.service";
 import { RedisService } from "../src/infrastructure/redis.service";
+import { WAVE_1_EXPERIENCES_SEED } from "../src/modules/experiences/wave1-experiences-seed";
 
 function createInMemoryStores() {
   const users: Array<Record<string, unknown>> = [];
@@ -13,7 +14,47 @@ function createInMemoryStores() {
   const contexts: Array<Record<string, unknown>> = [];
   const consents: Array<Record<string, unknown>> = [];
   const enrollments: Array<Record<string, unknown>> = [];
+  const learningProgressRows: Array<Record<string, unknown>> = [];
   const kv = new Map<string, string>();
+
+  const seedExperiences = WAVE_1_EXPERIENCES_SEED.map((manifest, idx) => {
+    const expId = `exp-0000-0000-0000-00000000000${idx + 1}`;
+    const assetId = `ast-0000-0000-0000-00000000000${idx + 1}`;
+    const assets = manifest.assetVariants.map((variant, vIdx) => ({
+      role: "PRIMARY_MODEL",
+      assetVersion: {
+        id: `ver-0000-0000-0000-000000000${idx + 1}${vIdx + 1}`,
+        assetId,
+        qualityTier: variant.qualityTier,
+        cdnUrl: variant.cdnUrl,
+        storageKey: `wave1/${manifest.slug}/v1/${variant.qualityTier.toLowerCase()}.glb`,
+        compression: variant.compression,
+        triangleCount: variant.triangleCount,
+        byteSize: variant.byteSize,
+        sha256: variant.sha256,
+        isLatest: true,
+      },
+    }));
+    return {
+      id: expId,
+      slug: manifest.slug,
+      titleI18n: manifest.titleI18n,
+      descriptionI18n: manifest.descriptionI18n,
+      primarySubject: manifest.primarySubject,
+      recommendedContexts: manifest.recommendedContexts,
+      supportsWeb3d: manifest.supportsWeb3d,
+      supportsMobile3d: manifest.supportsMobile3d,
+      supportsMarkerlessAr: manifest.supportsMarkerlessAr,
+      currentVersion: manifest.version,
+      status: "PUBLISHED",
+      defaultCameraPreset: manifest.defaultCameraPreset,
+      arPlacementConfig: manifest.arPlacementConfig,
+      layersJson: manifest.layers,
+      animationsJson: manifest.animations,
+      componentAnnotationsI18n: manifest.components,
+      assets,
+    };
+  });
 
   const seedSubjects = [
     {
@@ -309,6 +350,57 @@ function createInMemoryStores() {
             )
           );
       },
+      findFirst: async ({ where }: { where: Record<string, unknown> }) => {
+        for (const c of seedCourses) {
+          for (const ch of c.chapters) {
+            const match = ch.lessons.find(
+              (ls) => (!where.id || ls.id === where.id) && (!where.slug || ls.slug === where.slug)
+            );
+            if (match) {
+              return {
+                ...match,
+                mappings: c.mappings,
+                chapter: {
+                  id: ch.id,
+                  courseId: c.id,
+                  titleI18n: ch.titleI18n,
+                  course: {
+                    id: c.id,
+                    slug: c.slug,
+                    titleI18n: c.titleI18n,
+                    contextType: c.contextType,
+                    subject: { slug: c.subject.slug, colorHex: c.subject.colorHex },
+                  },
+                },
+              };
+            }
+          }
+        }
+        return null;
+      },
+    },
+    experience: {
+      findMany: async ({ where }: { where: Record<string, unknown> }) => {
+        const ctxHas = (where.recommendedContexts as { has?: string } | undefined)?.has;
+        return seedExperiences.filter(
+          (exp) =>
+            (!where.primarySubject || exp.primarySubject === where.primarySubject) &&
+            (!ctxHas || exp.recommendedContexts.includes(ctxHas as "SCHOOL" | "COLLEGE" | "PROFESSIONAL")) &&
+            (where.supportsMarkerlessAr === undefined || exp.supportsMarkerlessAr === where.supportsMarkerlessAr)
+        );
+      },
+      findFirst: async ({ where }: { where: Record<string, unknown> }) =>
+        seedExperiences.find(
+          (exp) => (!where.id || exp.id === where.id) && (!where.slug || exp.slug === where.slug)
+        ) ?? null,
+    },
+    assetVersion: {
+      findMany: async ({ where }: { where: { assetId: string; isLatest?: boolean } }) =>
+        seedExperiences
+          .flatMap((exp) => exp.assets.map((ea) => ea.assetVersion))
+          .filter(
+            (v) => v.assetId === where.assetId && (where.isLatest === undefined || v.isLatest === where.isLatest)
+          ),
     },
     enrollment: {
       findMany: async ({ where }: { where: { learnerProfileId: string } }) =>
@@ -343,9 +435,64 @@ function createInMemoryStores() {
         if (row) Object.assign(row, data);
         return row;
       },
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { learnerProfileId: string; courseId: string };
+        data: Record<string, unknown>;
+      }) => {
+        let count = 0;
+        for (const e of enrollments) {
+          if (e.learnerProfileId === where.learnerProfileId && e.courseId === where.courseId) {
+            Object.assign(e, data);
+            count += 1;
+          }
+        }
+        return { count };
+      },
     },
     learningProgress: {
-      findMany: async () => [],
+      findMany: async ({ where }: { where: { learnerProfileId?: string } }) =>
+        learningProgressRows.filter(
+          (row) => !where?.learnerProfileId || row.learnerProfileId === where.learnerProfileId
+        ),
+      findUnique: async ({
+        where,
+      }: {
+        where: { learnerProfileId_lessonId: { learnerProfileId: string; lessonId: string } };
+      }) =>
+        learningProgressRows.find(
+          (row) =>
+            row.learnerProfileId === where.learnerProfileId_lessonId.learnerProfileId &&
+            row.lessonId === where.learnerProfileId_lessonId.lessonId
+        ) ?? null,
+      upsert: async ({
+        where,
+        update,
+        create,
+      }: {
+        where: { learnerProfileId_lessonId: { learnerProfileId: string; lessonId: string } };
+        update: Record<string, unknown>;
+        create: Record<string, unknown>;
+      }) => {
+        const existing = learningProgressRows.find(
+          (row) =>
+            row.learnerProfileId === where.learnerProfileId_lessonId.learnerProfileId &&
+            row.lessonId === where.learnerProfileId_lessonId.lessonId
+        );
+        if (existing) {
+          Object.assign(existing, update, { updatedAt: new Date() });
+          return existing;
+        }
+        const created = {
+          id: randomUUID(),
+          updatedAt: new Date(),
+          ...create,
+        };
+        learningProgressRows.push(created);
+        return created;
+      },
     },
   };
 
@@ -554,5 +701,80 @@ describe("Sprint 2 HTTP End-to-End Pipeline (CORS + Auth + Context Switcher)", (
     expect(homeBody.continueLearning?.courseSlug).toBe("eng-year1-physics-circuits-mechanics");
     expect(homeBody.recommendedCourses[0]?.isEnrolled).toBe(true);
     expect(homeBody.immersiveHighlights[0]?.slug).toBe("eng-dc-power-transfer-lab");
+
+    // 6. Sprint 4 Experiences, Low-End Quality Tier, Lesson Detail & LearningProgress Save/Restore
+    const expListRes = await fetch(`${baseUrl}/experiences?contextType=SCHOOL&lang=hi`, {
+      headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
+    });
+    expect(expListRes.status).toBe(200);
+    const expList = (await expListRes.json()) as {
+      items: Array<{ slug: string; defaultTierAsset: { qualityTier: string } | null }>;
+    };
+    expect(expList.items.some((e) => e.slug === "human-heart-cutaway")).toBe(true);
+
+    const heartExpRes = await fetch(
+      `${baseUrl}/experiences/human-heart-cutaway?qualityTier=LOW&lang=hi`,
+      { headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` } }
+    );
+    expect(heartExpRes.status).toBe(200);
+    const heartExp = (await heartExpRes.json()) as {
+      slug: string;
+      defaultTierAsset: { qualityTier: string; assetId: string } | null;
+      components: Array<{ componentId: string; title: string }>;
+      layers: Array<{ layerId: string }>;
+    };
+    expect(heartExp.defaultTierAsset?.qualityTier).toBe("LOW");
+    expect(heartExp.components.length).toBeGreaterThanOrEqual(4);
+
+    const lessonRes = await fetch(`${baseUrl}/lessons/human-heart-chambers?lang=hi`, {
+      headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
+    });
+    expect(lessonRes.status).toBe(200);
+    const lessonBody = (await lessonRes.json()) as {
+      id: string;
+      title: string;
+      experience: { slug: string; components: Array<{ componentId: string }> } | null;
+    };
+    expect(lessonBody.experience?.slug).toBe("human-heart-cutaway");
+
+    const progressRes = await fetch(`${baseUrl}/lessons/${lessonBody.id}/progress`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${regBody.tokens.accessToken}`,
+      },
+      body: JSON.stringify({
+        percentComplete: 65,
+        timeSpentDeltaSeconds: 90,
+        lastPositionState: {
+          activeStep: 1,
+          selectedComponentId: "left_ventricle",
+          visibleLayerIds: ["chambers", "vessels"],
+          animationPlaying: true,
+        },
+      }),
+    });
+    expect(progressRes.status).toBe(200);
+    const savedProgress = (await progressRes.json()) as {
+      status: string;
+      percentComplete: number;
+      timeSpentSeconds: number;
+      lastPositionState: { selectedComponentId?: string };
+    };
+    expect(savedProgress.status).toBe("IN_PROGRESS");
+    expect(savedProgress.percentComplete).toBe(65);
+    expect(savedProgress.timeSpentSeconds).toBe(90);
+    expect(savedProgress.lastPositionState.selectedComponentId).toBe("left_ventricle");
+
+    // Re-fetch lesson and verify persisted progress + lastPositionState restored
+    const lessonReloadRes = await fetch(`${baseUrl}/lessons/human-heart-chambers?lang=en`, {
+      headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
+    });
+    expect(lessonReloadRes.status).toBe(200);
+    const reloaded = (await lessonReloadRes.json()) as {
+      progress: { percentComplete: number; lastPositionState: { selectedComponentId?: string } } | null;
+    };
+    expect(reloaded.progress?.percentComplete).toBe(65);
+    expect(reloaded.progress?.lastPositionState?.selectedComponentId).toBe("left_ventricle");
   });
 });
