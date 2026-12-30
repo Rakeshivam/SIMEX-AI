@@ -8,6 +8,7 @@ out/
 .turbo/
 .expo/
 .expo-shared/
+*.tsbuildinfo
 
 # Generated Native Folders (Expo Prebuild)
 apps/mobile/android/

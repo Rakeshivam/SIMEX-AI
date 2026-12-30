@@ -68,3 +68,13 @@
   2. **Secondary:** College Students — First-Year Engineering Physics & Basic Engineering Concepts.
   3. **Deferred to Wave 2+:** Professional training content.
 - **Trade-offs:** Maximizes asset reuse (e.g., DC Circuits, Ray Optics, Gravitation, Motors/Transformers serve both Class 8–10 and 1st-Year Engineering) and accelerates quality B2C validation before expanding content breadth.
+
+## ADR-010: Sprint 1 Verification Findings — Self-Hosted Web Fonts & Workstation Toolchain Baseline
+- **Date:** 2026-12-30
+- **Status:** Accepted
+- **Context:** During Sprint 1 monorepo verification (`S1-C3`, `S1-D2`), `next/font/google` failed offline/sandboxed `next build` due to network fetches to `fonts.googleapis.com`. Local workstation inspection also recorded Node `v24.21.0`, pnpm `12.26.0`, Eclipse Temurin OpenJDK `21.0.13.1 LTS`, missing `ANDROID_HOME`/`ANDROID_SDK_ROOT` & `adb`, and unavailable Docker daemon/Compose plugin inside the restricted environment.
+- **Decision:**
+  1. Bundle `Inter`, `Manrope`, and `Noto Sans Devanagari` via `@fontsource/*` packages in `apps/web` and `apps/studio` so production builds succeed deterministically offline and in CI with identical Figma token parity.
+  2. Pin `.nvmrc` to Node `22` LTS and declare `"pnpm": ">=9.0.0"` with explicit `pnpm.onlyBuiltDependencies` / `pnpm-workspace.yaml` build approvals (`@nestjs/core`, `@prisma/client`, `@prisma/engines`, `esbuild`, `prisma`).
+  3. Keep `expo-dev-client` configured in `apps/mobile/app.json`, deferring `expo prebuild --platform android` execution until Android Studio / SDK Platform Tools (`adb`, `ANDROID_HOME`) and Docker Desktop are started on the developer workstation (plus macOS/EAS Build provisioning ahead of Sprint 7 iOS AR PoC).
+- **Consequences:** Zero external font runtime/build failures; reproducible offline CI and local compilation across all 6 shared packages and 4 app skeletons.

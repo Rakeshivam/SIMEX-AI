@@ -1,0 +1,28 @@
+{
+  "name": "simex-ai",
+  "private": true,
+  "description": "SIMEX AI — Learn anything. Experience everything. Unified AI-powered 3D, markerless AR & virtual lab learning platform.",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:validate": "pnpm --filter @simex/api exec prisma validate",
+    "db:generate": "pnpm --filter @simex/api exec prisma generate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.10.0",
+    "eslint": "^9.18.0",
+    "turbo": "^2.4.4",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0",
+    "vitest": "^3.0.4"
+  }
+}

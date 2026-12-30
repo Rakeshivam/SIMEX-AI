@@ -1,0 +1,9 @@
+:root {
+  --font-display: "Manrope";
+  --font-body: "Inter";
+  --font-indic: "Noto Sans Devanagari";
+}
+
+* {
+  box-sizing: border-box;
+}

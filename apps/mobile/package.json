@@ -1,0 +1,29 @@
+{
+  "name": "@simex/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "dev": "expo start --dev-client",
+    "prebuild:android": "expo prebuild --platform android",
+    "lint": "eslint src tests App.tsx --config ../../eslint.config.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@simex/types": "workspace:*",
+    "@simex/ui": "workspace:*",
+    "expo": "~52.0.35",
+    "expo-dev-client": "~5.0.14",
+    "expo-status-bar": "~2.0.1",
+    "react": "18.3.1",
+    "react-native": "0.76.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "~18.3.12",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.4"
+  }
+}

@@ -1,0 +1,77 @@
+name: SIMEX AI CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify:
+    name: Validate, Lint, Typecheck, Test & Build
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: simex
+          POSTGRES_PASSWORD: simex_local_password
+          POSTGRES_DB: simex_ai
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U simex -d simex_ai"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://simex:simex_local_password@localhost:5432/simex_ai?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci_only_placeholder_access_secret_minimum_32_chars
+      JWT_REFRESH_SECRET: ci_only_placeholder_refresh_secret_minimum_32_chars
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Validate and generate Prisma client
+        run: |
+          pnpm db:validate
+          pnpm db:generate
+
+      - name: Lint monorepo
+        run: pnpm lint
+
+      - name: Typecheck monorepo
+        run: pnpm typecheck
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Build packages and applications
+        run: pnpm build

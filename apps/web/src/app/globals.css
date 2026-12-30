@@ -1,0 +1,16 @@
+:root {
+  --font-display: "Manrope";
+  --font-body: "Inter";
+  --font-indic: "Noto Sans Devanagari";
+  --simex-primary: #4169e1;
+  --simex-accent: #8b5cf6;
+  --simex-bg: #f7f8fc;
+  --simex-surface: #ffffff;
+  --simex-text: #171a26;
+  --simex-muted: #697386;
+  --simex-border: #e5e8f0;
+}
+
+* {
+  box-sizing: border-box;
+}

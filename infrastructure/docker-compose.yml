@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: simex-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: simex
+      POSTGRES_PASSWORD: simex_local_password
+      POSTGRES_DB: simex_ai
+    ports:
+      # Host port 5433 avoids conflicts with local Windows PostgreSQL on 5432
+      - "5433:5432"
+    volumes:
+      - simex_pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U simex -d simex_ai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: simex-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - simex_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # S3-compatible object storage (RustFS; MinIO official images were removed from Docker Hub)
+  s3:
+    image: rustfs/rustfs:latest
+    container_name: simex-s3
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: minioadmin
+      RUSTFS_SECRET_KEY: minioadmin
+    volumes:
+      - simex_s3data:/data
+
+volumes:
+  simex_pgdata:
+  simex_redisdata:
+  simex_s3data:

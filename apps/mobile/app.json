@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "SIMEX AI",
+    "slug": "simex-ai",
+    "version": "0.1.0",
+    "scheme": "simexai",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "ai.simex.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "SIMEX AI uses your camera on-device for markerless AR 3D placement and textbook question scanning. Raw AR frames are never uploaded."
+      }
+    },
+    "android": {
+      "package": "ai.simex.app",
+      "permissions": ["android.permission.CAMERA"]
+    },
+    "plugins": ["expo-dev-client"]
+  }
+}
