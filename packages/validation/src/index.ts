@@ -234,6 +234,44 @@ export const saveLessonProgressSchema = z.object({
   lastPositionState: lessonPositionStateSchema.optional(),
 });
 
+export const createAiConversationSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
+  lessonId: uuidSchema.optional(),
+  experienceSlug: z.string().trim().min(1).max(100).optional(),
+  selectedComponentId: z.string().trim().min(1).max(80).optional(),
+  language: languageCodeSchema.optional(),
+});
+
+export const listAiConversationsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const aiExperimentStateInputSchema = z.object({
+  simulationSlug: z.string().trim().min(1).max(100),
+  inputs: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])),
+  computedOutputs: z.record(z.string(), z.union([z.number(), z.string()])),
+});
+
+export const sendAiMessageSchema = z.object({
+  content: z.string().trim().min(1, "Please enter a question.").max(1200),
+  lessonId: uuidSchema.optional(),
+  experienceSlug: z.string().trim().min(1).max(100).optional(),
+  selectedComponentId: z.string().trim().min(1).max(80).nullable().optional(),
+  experimentState: aiExperimentStateInputSchema.optional(),
+  language: languageCodeSchema.optional(),
+});
+
+export const aiPracticeRequestSchema = z.object({
+  experienceSlug: z.string().trim().min(1).max(100).optional(),
+  selectedComponentId: z.string().trim().min(1).max(80).optional(),
+  topic: z.string().trim().min(2).max(120).optional(),
+  count: z.coerce.number().int().min(1).max(3).default(2),
+  language: languageCodeSchema.optional(),
+});
+
+export type CreateAiConversationInput = z.infer<typeof createAiConversationSchema>;
+export type SendAiMessageInput = z.infer<typeof sendAiMessageSchema>;
+export type AiPracticeRequestInput = z.infer<typeof aiPracticeRequestSchema>;
 export type ListExperiencesQuery = z.infer<typeof listExperiencesQuerySchema>;
 export type GetExperienceQuery = z.infer<typeof getExperienceQuerySchema>;
 export type GetAssetDownloadQuery = z.infer<typeof getAssetDownloadQuerySchema>;

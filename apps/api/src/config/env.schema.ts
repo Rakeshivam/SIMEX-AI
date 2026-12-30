@@ -25,6 +25,12 @@ export const apiEnvSchema = z
       .default("dev_only_replace_with_min_32_char_refresh_secret_key"),
     JWT_ACCESS_TTL: z.string().default("15m"),
     JWT_REFRESH_TTL: z.string().default("30d"),
+    AI_DEFAULT_PROVIDER: z.enum(["mock", "gemini", "openai", "anthropic"]).default("mock"),
+    AI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(64).max(3072).default(1536),
+    AI_DAILY_QUOTA_FREE: z.coerce.number().int().min(1).max(1000).default(20),
+    GEMINI_API_KEY: z.string().optional().default(""),
+    OPENAI_API_KEY: z.string().optional().default(""),
+    ANTHROPIC_API_KEY: z.string().optional().default(""),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === "production") {

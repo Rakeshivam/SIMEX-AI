@@ -108,6 +108,18 @@ enum ExperienceAssetRole {
   AUDIO_GUIDE
 }
 
+enum AiMessageRole {
+  USER
+  ASSISTANT
+  TOOL
+}
+
+enum AiModelTier {
+  FAST
+  REASONING
+  VISION
+}
+
 model User {
   id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email           String?    @unique
@@ -140,8 +152,9 @@ model LearnerProfile {
   user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   contexts       LearningContext[]  @relation("ProfileContexts")
   activeContext  LearningContext?   @relation("ActiveLearningContext", fields: [activeContextId], references: [id], onDelete: SetNull)
-  enrollments    Enrollment[]
-  lessonProgress LearningProgress[]
+  enrollments     Enrollment[]
+  lessonProgress  LearningProgress[]
+  aiConversations AIConversation[]
 
   @@index([userId])
   @@map("LearnerProfiles")
@@ -164,6 +177,7 @@ model LearningContext {
   learnerProfile    LearnerProfile   @relation("ProfileContexts", fields: [learnerProfileId], references: [id], onDelete: Cascade)
   activeForProfiles LearnerProfile[] @relation("ActiveLearningContext")
   enrollments       Enrollment[]
+  aiConversations   AIConversation[]
 
   @@unique([learnerProfileId, contextType, label])
   @@index([learnerProfileId])
@@ -189,6 +203,7 @@ model UserConsent {
 
 model AIRetrievalChunk {
   id              String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chunkKey        String?                   @unique @map("chunk_key")
   sourceType      RetrievalSourceType       @map("source_type")
   sourceId        String                    @map("source_id") @db.Uuid
   contextType     LearningContextType?      @map("context_type")
@@ -202,6 +217,48 @@ model AIRetrievalChunk {
 
   @@index([language, contextType, isActive])
   @@map("AIRetrievalChunks")
+}
+
+model AIConversation {
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  learnerProfileId String          @map("learner_profile_id") @db.Uuid
+  contextId        String?         @map("context_id") @db.Uuid
+  lessonId         String?         @map("lesson_id") @db.Uuid
+  experienceSlug   String?         @map("experience_slug")
+  lastComponentId  String?         @map("last_component_id")
+  title            String
+  language         String          @default("en")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  learnerProfile LearnerProfile  @relation(fields: [learnerProfileId], references: [id], onDelete: Cascade)
+  context        LearningContext? @relation(fields: [contextId], references: [id], onDelete: SetNull)
+  messages       AIMessage[]
+
+  @@index([learnerProfileId, updatedAt])
+  @@map("AIConversations")
+}
+
+model AIMessage {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId   String         @map("conversation_id") @db.Uuid
+  role             AiMessageRole
+  content          String
+  modelProvider    String         @default("mock") @map("model_provider")
+  modelId          String         @default("simex-local-rag-v1") @map("model_id")
+  modelTier        AiModelTier    @default(FAST) @map("model_tier")
+  citationsJson    Json?          @map("citations_json")
+  toolCallsJson    Json?          @map("tool_calls_json")
+  promptTokens     Int            @default(0) @map("prompt_tokens")
+  completionTokens Int            @default(0) @map("completion_tokens")
+  latencyMs        Int            @default(0) @map("latency_ms")
+  safetyFlagged    Boolean        @default(false) @map("safety_flagged")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  conversation AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("AIMessages")
 }
 
 model Subject {

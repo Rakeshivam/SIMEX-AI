@@ -10,6 +10,7 @@ import {
   SIMEX_SHADOWS,
   SIMEX_SPRINT4_COPY,
 } from "@simex/ui";
+import type { SimexApiClient } from "@simex/api-client";
 import type {
   ExperienceDetailResponse,
   LanguageCode,
@@ -17,6 +18,7 @@ import type {
   LessonProgressState,
   QualityTier,
 } from "@simex/types";
+import { AiTutorPanel } from "./AiTutorPanel";
 import { SimexIcon } from "./SimexBrandVisuals";
 
 class WebGlErrorBoundary extends Component<
@@ -576,6 +578,9 @@ export interface ExperiencePlayer3DProps {
   qualityTier: QualityTier;
   isSavingProgress: boolean;
   progressBanner: string | null;
+  apiClient?: SimexApiClient;
+  isAuthenticated?: boolean;
+  onRequestAuth?: () => void;
   onQualityChange: (tier: QualityTier) => void;
   onSaveProgress: (payload: {
     status: "IN_PROGRESS" | "COMPLETED";
@@ -593,6 +598,9 @@ export function ExperiencePlayer3D({
   qualityTier,
   isSavingProgress,
   progressBanner,
+  apiClient,
+  isAuthenticated = false,
+  onRequestAuth,
   onQualityChange,
   onSaveProgress,
   onClose,
@@ -613,7 +621,7 @@ export function ExperiencePlayer3D({
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1);
   const [showPins, setShowPins] = useState<boolean>(true);
   const [resetCounter, setResetCounter] = useState<number>(0);
-  const [activeTab, setActiveTab] = useState<"explain" | "experiment" | "quiz">("explain");
+  const [activeTab, setActiveTab] = useState<"explain" | "experiment" | "quiz" | "ai">("explain");
   const [percentComplete, setPercentComplete] = useState<number>(lesson.progress?.percentComplete ?? 25);
   const [exploredSet, setExploredSet] = useState<Record<string, boolean>>({});
   const [quizAnswer, setQuizAnswer] = useState<number | null>(null);
@@ -1145,7 +1153,7 @@ export function ExperiencePlayer3D({
             </div>
           </div>
 
-          {/* Explain / Experiment / Quiz Context Tabs */}
+          {/* Explain / Experiment / Quiz / AI Context Tabs */}
           <div style={{ display: "grid", gap: 10, borderTop: `1px solid ${SIMEX_COLORS_LIGHT.borderSubtle}`, paddingTop: 12 }}>
             <div style={{ display: "flex", gap: 6 }}>
               {(
@@ -1153,6 +1161,7 @@ export function ExperiencePlayer3D({
                   { id: "explain", label: copy.tabExplain },
                   { id: "experiment", label: copy.tabExperiment },
                   { id: "quiz", label: copy.tabQuiz },
+                  ...(apiClient ? [{ id: "ai" as const, label: copy.navAiTutor }] : []),
                 ] as const
               ).map((tab) => (
                 <button
@@ -1208,7 +1217,55 @@ export function ExperiencePlayer3D({
                     </span>
                   ))}
                 </div>
+                {apiClient && selectedComponent && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("ai")}
+                    style={{
+                      padding: "8px 12px",
+                      borderRadius: 9,
+                      border: "none",
+                      background: `linear-gradient(90deg, ${SIMEX_COLORS_LIGHT.brandPrimary}, ${SIMEX_COLORS_LIGHT.brandAccent})`,
+                      color: "#FFFFFF",
+                      fontWeight: 700,
+                      fontSize: 12,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Ask AI about {selectedComponent.title} →
+                  </button>
+                )}
               </div>
+            )}
+
+            {activeTab === "ai" && apiClient && (
+              <AiTutorPanel
+                client={apiClient}
+                language={language}
+                isAuthenticated={isAuthenticated}
+                experienceSlug={experience.slug}
+                experienceTitle={experience.title}
+                selectedComponentId={selectedComponent?.componentId ?? null}
+                selectedComponentTitle={selectedComponent?.title ?? null}
+                experimentState={
+                  experience.slug === "human-heart-cutaway"
+                    ? {
+                        simulationSlug: "cardiac-output-preview",
+                        inputs: { heartRateBpm: heartBpm, strokeVolMl: 70 },
+                        computedOutputs: { cardiacOutputLpm: Number(((heartBpm * 70) / 1000).toFixed(2)) },
+                      }
+                    : {
+                        simulationSlug: "dc-ohms-law-preview",
+                        inputs: { voltageV: voltage, resistanceOhm: resistors },
+                        computedOutputs: {
+                          currentA: Number((voltage / resistors).toFixed(2)),
+                          powerW: Number(((voltage * voltage) / resistors).toFixed(2)),
+                        },
+                      }
+                }
+                compact
+                onRequestAuth={onRequestAuth}
+              />
             )}
 
             {activeTab === "experiment" && (

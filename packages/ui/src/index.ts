@@ -272,3 +272,73 @@ export const SIMEX_SPRINT4_COPY: Record<
     arMobileNotice: "एआर मोड मोबाइल ऐप में समर्थित डिवाइस पर चलता है।",
   },
 };
+
+export const SIMEX_SPRINT5_COPY: Record<
+  LanguageCode,
+  {
+    tutorTitle: string;
+    tutorSubtitle: string;
+    mockGatewayBadge: string;
+    askPlaceholder: string;
+    sendButton: string;
+    streamingLabel: string;
+    askAboutComponentPrefix: string;
+    citationsTitle: string;
+    toolsTitle: string;
+    practiceButton: string;
+    practiceBadge: string;
+    newChatButton: string;
+    conversationsTitle: string;
+    emptyConversations: string;
+    quotaLabel: string;
+    quotaExhausted: string;
+    signInPrompt: string;
+    groundedDisclaimer: string;
+    offlineNotice: string;
+  }
+> = {
+  en: {
+    tutorTitle: "SIMEX AI Tutor",
+    tutorSubtitle: "Curriculum-grounded answers linked to your active 3D object, lesson & level.",
+    mockGatewayBadge: "Local Mock Gateway · ₹0 Dev Mode (pgvector RAG Active)",
+    askPlaceholder: "Ask about this 3D component, concept, or formula...",
+    sendButton: "Ask AI",
+    streamingLabel: "Thinking & checking approved references...",
+    askAboutComponentPrefix: "Ask AI about",
+    citationsTitle: "Approved References",
+    toolsTitle: "Server Context Tools",
+    practiceButton: "Generate Practice Quiz",
+    practiceBadge: "AI-Generated Practice",
+    newChatButton: "New Chat",
+    conversationsTitle: "Recent Conversations",
+    emptyConversations: "Start a grounded question to save your conversation history.",
+    quotaLabel: "Daily AI Quota",
+    quotaExhausted: "Daily free AI quota reached. Resets at midnight UTC.",
+    signInPrompt: "Sign in to chat with the grounded AI Tutor and save conversation history.",
+    groundedDisclaimer:
+      "AI explains approved curriculum content and never invents scientific simulation readings.",
+    offlineNotice: "AI Tutor unavailable right now — check apps/api on port 4000.",
+  },
+  hi: {
+    tutorTitle: "स्मार्ट ट्यूटर",
+    tutorSubtitle: "आपके सक्रिय पाठ, त्रिविमीय भाग और कक्षा स्तर से जुड़े प्रमाणित उत्तर।",
+    mockGatewayBadge: "स्थानीय परीक्षण मोड · निःशुल्क विकास",
+    askPlaceholder: "इस त्रिविमीय भाग, सिद्धांत या सूत्र के बारे में पूछें...",
+    sendButton: "पूछें",
+    streamingLabel: "प्रमाणित संदर्भ जांचे जा रहे हैं...",
+    askAboutComponentPrefix: "इस भाग के बारे में पूछें:",
+    citationsTitle: "प्रमाणित संदर्भ",
+    toolsTitle: "उपयोग किए गए संदर्भ उपकरण",
+    practiceButton: "अभ्यास प्रश्न बनाएं",
+    practiceBadge: "अभ्यास प्रश्न",
+    newChatButton: "नई बातचीत",
+    conversationsTitle: "पिछली बातचीत",
+    emptyConversations: "बातचीत सहेजने के लिए अपना पहला प्रश्न पूछें।",
+    quotaLabel: "दैनिक प्रश्न सीमा",
+    quotaExhausted: "आज की निःशुल्क प्रश्न सीमा समाप्त हो गई है।",
+    signInPrompt: "ट्यूटर से बात करने और बातचीत सहेजने के लिए लॉगिन करें।",
+    groundedDisclaimer:
+      "यह ट्यूटर केवल प्रमाणित पाठ्यक्रम सामग्री समझाता है और वैज्ञानिक माप स्वयं नहीं गढ़ता।",
+    offlineNotice: "अभी सर्वर से संपर्क नहीं हो सका — कृपया दोबारा प्रयास करें।",
+  },
+};

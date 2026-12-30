@@ -1,5 +1,7 @@
 import { SimexApiError } from "@simex/api-client";
 import type {
+  AiMessageView,
+  AiQuotaStatus,
   CourseDetailResponse,
   CourseSummary,
   ExperienceDetailResponse,
@@ -17,6 +19,7 @@ import {
   SIMEX_SPRINT2_COPY,
   SIMEX_SPRINT3_COPY,
   SIMEX_SPRINT4_COPY,
+  SIMEX_SPRINT5_COPY,
   formatContextBadgeLabel,
 } from "@simex/ui";
 import { normalizeLearnerIdentifier } from "@simex/validation";
@@ -102,6 +105,13 @@ export function MobileShell() {
   const [visibleLayerIds, setVisibleLayerIds] = useState<string[]>([]);
   const [exploredMap, setExploredMap] = useState<Record<string, boolean>>({});
 
+  // Sprint 5 Grounded AI Tutor state
+  const [aiConvId, setAiConvId] = useState<string | null>(null);
+  const [aiDraft, setAiDraft] = useState("");
+  const [aiMessages, setAiMessages] = useState<AiMessageView[]>([]);
+  const [aiQuota, setAiQuota] = useState<AiQuotaStatus | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+
   const client = useMemo(
     () =>
       createMobileApiClient(
@@ -114,6 +124,7 @@ export function MobileShell() {
   const sprint2Copy = SIMEX_SPRINT2_COPY[language];
   const sprint3Copy = SIMEX_SPRINT3_COPY[language];
   const sprint4Copy = SIMEX_SPRINT4_COPY[language];
+  const sprint5Copy = SIMEX_SPRINT5_COPY[language];
   const activeContextType: LearningContextType =
     profile?.activeContext?.contextType ?? DEFAULT_WAVE_1_CONTEXT;
   const presets = getWave1ContextPresets(language);
@@ -315,6 +326,44 @@ export function MobileShell() {
       setFeedback(`${sprint4Copy.stateSaved} (${saved.percentComplete}%)`);
     } catch (err) {
       setFeedback(err instanceof SimexApiError ? err.message : "Could not save lesson progress.");
+    }
+  }
+
+  async function handleAskMobileAi(overrideText?: string) {
+    const text = (overrideText ?? aiDraft).trim();
+    if (!text) return;
+    if (!profile) {
+      setFeedback(sprint5Copy.signInPrompt);
+      setActiveTab("Profile");
+      return;
+    }
+    setAiBusy(true);
+    setFeedback(null);
+    if (!overrideText) setAiDraft("");
+    try {
+      let targetConvId = aiConvId;
+      if (!targetConvId) {
+        const created = await client.createAiConversation({
+          experienceSlug: activeExperience?.slug ?? "human-heart-cutaway",
+          selectedComponentId: selectedComponentId ?? undefined,
+          language,
+        });
+        targetConvId = created.id;
+        setAiConvId(created.id);
+        setAiQuota(created.quota);
+      }
+      const res = await client.sendAiMessage(targetConvId, {
+        content: text,
+        experienceSlug: activeExperience?.slug ?? "human-heart-cutaway",
+        selectedComponentId: selectedComponentId ?? undefined,
+        language,
+      });
+      setAiMessages((prev) => [...prev, res.userMessage, res.assistantMessage]);
+      setAiQuota(res.quota);
+    } catch (err) {
+      setFeedback(err instanceof SimexApiError ? err.message : sprint5Copy.offlineNotice);
+    } finally {
+      setAiBusy(false);
     }
   }
 
@@ -592,12 +641,69 @@ export function MobileShell() {
         )}
 
         {activeTab === "AITutor" && (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>SIMEX AI Tutor</Text>
-            <Text style={styles.cardBody}>
-              Context-aware bilingual tutor grounded in approved Wave 1 content ({activeContextType}). Streaming chat, voice & image doubt unlock in Sprint 5-6.
-            </Text>
-          </View>
+          <>
+            <View style={styles.darkStageCard}>
+              <Text style={styles.darkStageKicker}>{sprint5Copy.mockGatewayBadge}</Text>
+              <Text style={styles.darkStageTitle}>{sprint5Copy.tutorTitle}</Text>
+              <Text style={styles.darkStageBody}>
+                {sprint5Copy.tutorSubtitle}
+                {aiQuota ? ` · ${sprint5Copy.quotaLabel}: ${aiQuota.remainingToday}/${aiQuota.dailyLimit}` : ""}
+              </Text>
+              <Pressable
+                onPress={() =>
+                  void handleAskMobileAi(
+                    language === "hi"
+                      ? "बाएँ निलय की दीवार सबसे मोटी क्यों होती है?"
+                      : "Why is the left ventricle wall thickest?"
+                  )
+                }
+                style={styles.secondaryBtn}
+              >
+                <Text style={styles.secondaryBtnText}>
+                  {language === "hi"
+                    ? "बाएँ निलय के बारे में पूछें"
+                    : "Ask about Left Ventricle"}
+                </Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.card}>
+              {aiMessages.length === 0 ? (
+                <Text style={styles.cardBody}>{sprint5Copy.emptyConversations}</Text>
+              ) : (
+                aiMessages.map((msg) => (
+                  <View key={msg.id} style={{ gap: 4, paddingVertical: 6 }}>
+                    <Text style={styles.presetLabel}>
+                      {msg.role === "USER" ? "You" : sprint5Copy.tutorTitle}
+                    </Text>
+                    <Text style={styles.cardBody}>{msg.content}</Text>
+                    {msg.citations.length > 0 ? (
+                      <Text style={styles.cardMeta}>
+                        {sprint5Copy.citationsTitle}: {msg.citations.map((c) => c.title).join(" · ")}
+                      </Text>
+                    ) : null}
+                  </View>
+                ))
+              )}
+
+              <TextInput
+                placeholder={sprint5Copy.askPlaceholder}
+                value={aiDraft}
+                onChangeText={setAiDraft}
+                style={styles.input}
+              />
+              <Pressable
+                disabled={aiBusy}
+                onPress={() => void handleAskMobileAi()}
+                style={styles.primaryBtn}
+              >
+                <Text style={styles.primaryBtnText}>
+                  {aiBusy ? sprint5Copy.streamingLabel : sprint5Copy.sendButton}
+                </Text>
+              </Pressable>
+              <Text style={styles.cardMeta}>{sprint5Copy.groundedDisclaimer}</Text>
+            </View>
+          </>
         )}
 
         {activeTab === "Profile" && (

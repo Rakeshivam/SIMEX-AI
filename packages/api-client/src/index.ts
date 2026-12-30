@@ -1,4 +1,10 @@
 import type {
+  AiChatResponse,
+  AiConversationDetailResponse,
+  AiConversationSummary,
+  AiPracticeResponse,
+  AiQuotaStatus,
+  AiStreamEvent,
   ApiErrorEnvelope,
   AssetDownloadUrlResponse,
   AuthSessionResponse,
@@ -21,7 +27,9 @@ import type {
   UserProfileSummary,
 } from "@simex/types";
 import type {
+  AiPracticeRequestInput,
   ConsentSubmissionInput,
+  CreateAiConversationInput,
   CreateLearningContextInput,
   ListCoursesQuery,
   ListExperiencesQuery,
@@ -31,6 +39,7 @@ import type {
   OtpVerifyInput,
   RegisterRequestInput,
   SaveLessonProgressInput,
+  SendAiMessageInput,
   UnifiedSearchQuery,
   UpdateLearningContextInput,
   UpdateProfileInput,
@@ -316,5 +325,125 @@ export class SimexApiClient {
       method: "PUT",
       body: JSON.stringify(input),
     });
+  }
+
+  getAiQuota(): Promise<AiQuotaStatus> {
+    return this.request<AiQuotaStatus>("/ai/quota");
+  }
+
+  listAiConversations(limit = 20): Promise<AiConversationSummary[]> {
+    return this.request<AiConversationSummary[]>(`/ai/conversations${this.buildQuery({ limit })}`);
+  }
+
+  createAiConversation(input: CreateAiConversationInput = {}): Promise<AiConversationDetailResponse> {
+    return this.request<AiConversationDetailResponse>("/ai/conversations", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  getAiConversation(conversationId: string): Promise<AiConversationDetailResponse> {
+    return this.request<AiConversationDetailResponse>(
+      `/ai/conversations/${encodeURIComponent(conversationId)}`
+    );
+  }
+
+  sendAiMessage(conversationId: string, input: SendAiMessageInput): Promise<AiChatResponse> {
+    return this.request<AiChatResponse>(
+      `/ai/conversations/${encodeURIComponent(conversationId)}/messages`,
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+      }
+    );
+  }
+
+  generateAiPractice(input: AiPracticeRequestInput): Promise<AiPracticeResponse> {
+    return this.request<AiPracticeResponse>("/ai/practice", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  async streamAiMessage(
+    conversationId: string,
+    input: SendAiMessageInput,
+    onEvent: (event: AiStreamEvent) => void,
+    signal?: AbortSignal
+  ): Promise<void> {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+    };
+    const token = this.getAccessToken?.();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const ctxId = this.getActiveContextId?.();
+    if (ctxId) headers["x-learning-context-id"] = ctxId;
+
+    const url = `${this.baseUrl}/ai/conversations/${encodeURIComponent(conversationId)}/stream`;
+    const reqInit: RequestInit = {
+      method: "POST",
+      headers,
+      body: JSON.stringify(input),
+      signal,
+    };
+    const res = this.customFetch
+      ? await this.customFetch(url, reqInit)
+      : await globalThis.fetch(url, reqInit);
+
+    if (!res.ok) {
+      const rawBody: unknown = await res.json().catch(() => null);
+      const parsed = apiErrorEnvelopeSchema.safeParse(rawBody);
+      if (parsed.success) {
+        throw new SimexApiError(res.status, parsed.data.error);
+      }
+      throw new SimexApiError(res.status, {
+        code: "HTTP_ERROR",
+        message: res.statusText || "Streaming request failed",
+        requestId: "unknown",
+        retryable: res.status >= 500,
+      });
+    }
+
+    if (!res.body) {
+      throw new SimexApiError(500, {
+        code: "STREAM_UNSUPPORTED",
+        message: "Browser/runtime did not return a readable SSE stream.",
+        requestId: "unknown",
+        retryable: false,
+      });
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let boundaryIdx = buffer.indexOf("\n\n");
+        while (boundaryIdx !== -1) {
+          const block = buffer.slice(0, boundaryIdx);
+          buffer = buffer.slice(boundaryIdx + 2);
+          const dataLines = block
+            .split(/\r?\n/)
+            .filter((line) => line.startsWith("data:"))
+            .map((line) => line.slice(5).trim());
+          if (dataLines.length > 0) {
+            const payload = dataLines.join("\n");
+            if (payload && payload !== "[DONE]") {
+              const evt = JSON.parse(payload) as AiStreamEvent;
+              onEvent(evt);
+            }
+          }
+          boundaryIdx = buffer.indexOf("\n\n");
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
   }
 }

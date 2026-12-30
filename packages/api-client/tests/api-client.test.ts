@@ -115,4 +115,38 @@ describe("@simex/api-client", () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  it("parses chunked SSE events cleanly in streamAiMessage", async () => {
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode('data: {"type":"meta","conversationId":"c1","provider":"mock","modelId":"simex-local-rag-v1"}\n\n')
+        );
+        controller.enqueue(encoder.encode('data: {"type":"token","text":"Left "}\n\n'));
+        controller.enqueue(encoder.encode('data: {"type":"token","text":"ventricle"}\n\n'));
+        controller.close();
+      },
+    });
+
+    const mockFetch: typeof fetch = async () =>
+      new Response(body, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
+
+    const client = new SimexApiClient({
+      baseUrl: "http://localhost:4000/v1",
+      getAccessToken: () => "jwt-token",
+      fetchImpl: mockFetch,
+    });
+
+    const seen: string[] = [];
+    await client.streamAiMessage("c1", { content: "Explain left ventricle" }, (evt) => {
+      if (evt.type === "token") seen.push(evt.text);
+      if (evt.type === "meta") seen.push(`META:${evt.provider}`);
+    });
+
+    expect(seen).toEqual(["META:mock", "Left ", "ventricle"]);
+  });
 });

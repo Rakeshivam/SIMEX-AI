@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { SimexApiClient } from "@simex/api-client";
+import { AiTutorPanel } from "../src/components/AiTutorPanel";
 import { WebShell } from "../src/components/WebShell";
 import { ExperiencePlayer3D } from "../src/components/ExperiencePlayer3D";
 import { WAVE_1_HEART_MANIFEST_SAMPLE } from "@simex/content-schema";
@@ -102,5 +104,34 @@ describe("@simex/web Figma W02/W03 & Sprint 4 3D Player", () => {
     expect(html).toContain("Visible Layers");
     expect(html).toContain("Left Ventricle");
     expect(html).toContain("Save State");
+  });
+
+  it("renders Sprint 5 AiTutorPanel cleanly in English and Hindi with local mock gateway notice", () => {
+    const client = new SimexApiClient({ baseUrl: "http://localhost:4000/v1" });
+    const enHtml = renderToStaticMarkup(
+      <AiTutorPanel
+        client={client}
+        language="en"
+        isAuthenticated={false}
+        experienceSlug="human-heart-cutaway"
+        selectedComponentId="left_ventricle"
+        selectedComponentTitle="Left Ventricle"
+      />
+    );
+    expect(enHtml).toContain("SIMEX AI Tutor");
+    expect(enHtml).toContain("Local Mock Gateway");
+    expect(enHtml).toContain("Generate Practice Quiz");
+    expect(enHtml).toContain("Left Ventricle");
+
+    const hiHtml = renderToStaticMarkup(
+      <AiTutorPanel
+        client={client}
+        language="hi"
+        isAuthenticated={false}
+        experienceSlug="human-heart-cutaway"
+      />
+    );
+    expect(hiHtml).toContain("स्मार्ट ट्यूटर");
+    expect(hiHtml).toContain("अभ्यास प्रश्न बनाएं");
   });
 });

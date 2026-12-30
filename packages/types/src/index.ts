@@ -427,3 +427,99 @@ export interface LessonDetailResponse {
   experience: ExperienceDetailResponse | null;
   progress: LessonProgressResponse | null;
 }
+
+export type AiMessageRole = "USER" | "ASSISTANT" | "TOOL";
+export type AiModelTier = "FAST" | "REASONING" | "VISION";
+export type AiProviderId = "mock" | "gemini" | "openai" | "anthropic";
+
+export interface AiCitation {
+  chunkId: string;
+  title: string;
+  sourceType: "LESSON" | "EXPERIENCE_COMPONENT" | "SIMULATION_GUIDE" | "GLOSSARY";
+  curriculumCode: string | null;
+  experienceSlug: string | null;
+  componentId: string | null;
+  similarity: number;
+}
+
+export interface AiToolTrace {
+  toolName:
+    | "get_lesson_context"
+    | "get_selected_object"
+    | "get_experiment_state"
+    | "get_related_content"
+    | "create_practice_questions";
+  summary: string;
+}
+
+export interface AiPracticeQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  label: "AI-Generated Practice";
+}
+
+export interface AiQuotaStatus {
+  provider: AiProviderId;
+  usedToday: number;
+  dailyLimit: number;
+  remainingToday: number;
+  resetsAtIso: string;
+}
+
+export interface AiConversationSummary {
+  id: string;
+  title: string;
+  language: LanguageCode;
+  lessonId: string | null;
+  experienceSlug: string | null;
+  lastComponentId: string | null;
+  messageCount: number;
+  updatedAt: string;
+}
+
+export interface AiMessageView {
+  id: string;
+  conversationId: string;
+  role: AiMessageRole;
+  content: string;
+  modelProvider: string;
+  modelId: string;
+  modelTier: AiModelTier;
+  citations: AiCitation[];
+  toolCalls: AiToolTrace[];
+  promptTokens: number;
+  completionTokens: number;
+  latencyMs: number;
+  safetyFlagged: boolean;
+  createdAt: string;
+}
+
+export interface AiConversationDetailResponse extends AiConversationSummary {
+  messages: AiMessageView[];
+  quota: AiQuotaStatus;
+}
+
+export interface AiChatResponse {
+  conversationId: string;
+  userMessage: AiMessageView;
+  assistantMessage: AiMessageView;
+  quota: AiQuotaStatus;
+}
+
+export interface AiPracticeResponse {
+  sourceLabel: "AI-Generated Practice";
+  provider: AiProviderId;
+  citations: AiCitation[];
+  questions: AiPracticeQuestion[];
+}
+
+export type AiStreamEvent =
+  | { type: "meta"; conversationId: string; provider: AiProviderId; modelId: string }
+  | { type: "tool"; trace: AiToolTrace }
+  | { type: "citation"; citations: AiCitation[] }
+  | { type: "token"; text: string }
+  | { type: "done"; message: AiMessageView; quota: AiQuotaStatus }
+  | { type: "error"; code: string; message: string };

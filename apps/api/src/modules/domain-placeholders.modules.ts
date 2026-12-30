@@ -4,10 +4,6 @@ import { Module } from "@nestjs/common";
 @Module({})
 export class SimulationsModule {}
 
-/** Sprint 5+: Provider-independent LLM gateway, pgvector RAG & server tools */
-@Module({})
-export class AiModule {}
-
 /** Sprint 10+: SIMEX AI Studio CMS workflows, reviews & versioned publishing */
 @Module({})
 export class StudioModule {}

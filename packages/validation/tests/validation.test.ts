@@ -11,6 +11,9 @@ import {
   otpVerifySchema,
   registerRequestSchema,
   saveLessonProgressSchema,
+  sendAiMessageSchema,
+  aiPracticeRequestSchema,
+  createAiConversationSchema,
   unifiedSearchQuerySchema,
   updateLearningContextSchema,
   updateProfileSchema,
@@ -104,5 +107,21 @@ describe("@simex/validation", () => {
       },
     });
     expect(saved.lastPositionState?.selectedComponentId).toBe("left_ventricle");
+
+    const conv = createAiConversationSchema.parse({ experienceSlug: "human-heart-cutaway", language: "hi" });
+    expect(conv.language).toBe("hi");
+    const msg = sendAiMessageSchema.parse({
+      content: "Explain left ventricle",
+      selectedComponentId: "left_ventricle",
+      experimentState: {
+        simulationSlug: "cardiac-output",
+        inputs: { bpm: 72 },
+        computedOutputs: { outputLpm: 5.04 },
+      },
+    });
+    expect(msg.experimentState?.computedOutputs.outputLpm).toBe(5.04);
+    expect(() => sendAiMessageSchema.parse({ content: "   " })).toThrow();
+    expect(aiPracticeRequestSchema.parse({ count: 2 }).count).toBe(2);
+    expect(() => aiPracticeRequestSchema.parse({ count: 5 })).toThrow();
   });
 });

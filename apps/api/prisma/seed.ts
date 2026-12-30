@@ -5,6 +5,8 @@ import {
   WAVE_1_SUBJECTS_SEED,
 } from "../src/modules/catalog/wave1-seed-data";
 import { WAVE_1_EXPERIENCES_SEED } from "../src/modules/experiences/wave1-experiences-seed";
+import { computeLocalEmbedding, toPgVectorLiteral } from "../src/modules/ai/embedding.util";
+import { WAVE_1_RAG_CHUNKS_SEED } from "../src/modules/ai/wave1-rag-seed";
 
 const prisma = new PrismaClient();
 
@@ -268,6 +270,42 @@ export async function runWave1Seed(): Promise<void> {
         },
       });
     }
+  }
+
+  for (const chunk of WAVE_1_RAG_CHUNKS_SEED) {
+    const embeddingLiteral = toPgVectorLiteral(computeLocalEmbedding(chunk.chunkText + " " + chunk.title, 1536));
+    const metadata = JSON.stringify({
+      title: chunk.title,
+      curriculumCode: chunk.curriculumCode,
+      experienceSlug: chunk.experienceSlug,
+      lessonSlug: chunk.lessonSlug,
+      componentId: chunk.componentId,
+      subjectSlug: chunk.subjectSlug,
+    });
+    await prisma.$executeRaw`
+      INSERT INTO "AIRetrievalChunks" (
+        "chunk_key", "source_type", "source_id", "context_type",
+        "language", "approved_version", "chunk_text", "metadata_json",
+        "embedding", "is_active"
+      )
+      VALUES (
+        ${chunk.chunkKey},
+        ${chunk.sourceType}::"RetrievalSourceType",
+        ${chunk.sourceId}::uuid,
+        ${chunk.contextType}::"LearningContextType",
+        ${chunk.language},
+        ${chunk.approvedVersion},
+        ${chunk.chunkText},
+        ${metadata}::jsonb,
+        ${embeddingLiteral}::vector,
+        true
+      )
+      ON CONFLICT ("chunk_key") DO UPDATE SET
+        "chunk_text" = EXCLUDED."chunk_text",
+        "metadata_json" = EXCLUDED."metadata_json",
+        "embedding" = EXCLUDED."embedding",
+        "is_active" = true
+    `;
   }
 }
 

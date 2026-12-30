@@ -31,6 +31,7 @@ import {
   formatContextBadgeLabel,
 } from "@simex/ui";
 import { normalizeLearnerIdentifier } from "@simex/validation";
+import { AiTutorPanel } from "./AiTutorPanel";
 import { SimexExperienceArtwork, SimexIcon, SimexLogoMark } from "./SimexBrandVisuals";
 
 const ExperiencePlayer3D = dynamic(
@@ -1392,6 +1393,9 @@ export function SimexAppShell({ initialLanguage = "en" }: { initialLanguage?: La
               qualityTier={qualityTier}
               isSavingProgress={isSavingProgress}
               progressBanner={playerBanner}
+              apiClient={client}
+              isAuthenticated={Boolean(accessToken)}
+              onRequestAuth={() => setAuthModalOpen(true)}
               onQualityChange={(tier) => void handleQualityChange(tier)}
               onSaveProgress={handleSaveProgress}
               onClose={() => setActiveNav("home")}
@@ -1427,17 +1431,17 @@ export function SimexAppShell({ initialLanguage = "en" }: { initialLanguage?: La
             </div>
           )}
 
-          {/* VIEW 5: AI TUTOR SHELL */}
+          {/* VIEW 5: SPRINT 5 GROUNDED AI TUTOR (SSE + pgvector RAG + Local Mock Gateway) */}
           {activeNav === "tutor" && (
-            <div className="simex-card" style={{ padding: 24, display: "grid", gap: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <SimexIcon name="sparkles" size={24} color={SIMEX_COLORS_LIGHT.brandAccent} />
-                <h2 style={{ margin: 0, fontFamily: "var(--font-display)" }}>{copy4.navAiTutor}</h2>
-              </div>
-              <p style={{ margin: 0, color: SIMEX_COLORS_LIGHT.textSecondary, lineHeight: 1.55 }}>
-                Grounded RAG AI Tutor connected to PostgreSQL pgvector, active 3D object telemetry ({activeExperience.slug}), and EN/HI bilingual safety filters launches in Sprint 5. Every AI explanation shows textbook curriculum references rather than inventing unverified facts.
-              </p>
-            </div>
+            <AiTutorPanel
+              client={client}
+              language={language}
+              isAuthenticated={Boolean(accessToken)}
+              experienceSlug={activeExperience.slug}
+              experienceTitle={activeExperience.title}
+              selectedComponentId={activeLesson.progress?.lastPositionState?.selectedComponentId ?? null}
+              onRequestAuth={() => setAuthModalOpen(true)}
+            />
           )}
 
           {/* VIEW 6: PROFILE & UNIFIED ACCOUNT SETTINGS */}
