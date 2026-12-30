@@ -12,8 +12,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@simex/api-client": "workspace:*",
     "@simex/types": "workspace:*",
     "@simex/ui": "workspace:*",
+    "@simex/validation": "workspace:*",
     "expo": "~52.0.35",
     "expo-dev-client": "~5.0.14",
     "expo-status-bar": "~2.0.1",

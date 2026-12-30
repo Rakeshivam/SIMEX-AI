@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { SIMEX_BRAND, SIMEX_COLORS_DARK, SIMEX_COLORS_LIGHT, formatContextBadgeLabel, getThemeTokens } from "../src";
+import {
+  SIMEX_BRAND,
+  SIMEX_COLORS_DARK,
+  SIMEX_COLORS_LIGHT,
+  SIMEX_SPRINT2_COPY,
+  formatContextBadgeLabel,
+  getThemeTokens,
+  resolveWaveStatus,
+} from "../src";
 
 describe("@simex/ui", () => {
   it("exports SIMEX AI brand identity and light/dark token sets", () => {
@@ -9,9 +17,12 @@ describe("@simex/ui", () => {
     expect(getThemeTokens("dark").colors.brandAccent).toBe("#A78BFA");
   });
 
-  it("formats Wave 1 learning context labels cleanly in English and Hindi", () => {
-    expect(formatContextBadgeLabel("SCHOOL", "en")).toContain("Class");
+  it("formats Wave 1 learning context labels, wave status, and pure EN/HI copy", () => {
+    expect(formatContextBadgeLabel("SCHOOL", "en")).toContain("Classes 8-10");
     expect(formatContextBadgeLabel("SCHOOL", "hi")).toBe("स्कूल (कक्षा 8-10)");
-    expect(formatContextBadgeLabel("PROFESSIONAL", "en")).toContain("Wave 2+");
+    expect(resolveWaveStatus("SCHOOL")).toBe("WAVE_1_PRIMARY");
+    expect(resolveWaveStatus("COLLEGE")).toBe("WAVE_1_SECONDARY");
+    expect(resolveWaveStatus("PROFESSIONAL")).toBe("WAVE_2_UPCOMING");
+    expect(/[A-Za-z]/.test(SIMEX_SPRINT2_COPY.hi.accountTitle)).toBe(false);
   });
 });

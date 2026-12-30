@@ -1,6 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ["@simex/ui", "@simex/types", "@simex/api-client", "@simex/content-schema"],
+  transpilePackages: [
+    "@simex/ui",
+    "@simex/types",
+    "@simex/api-client",
+    "@simex/content-schema",
+    "@simex/validation",
+  ],
 };
 
 export default nextConfig;

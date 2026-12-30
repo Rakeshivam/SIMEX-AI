@@ -14,6 +14,14 @@ export function configureApp(app: INestApplication, options?: { enableSwagger?: 
   app.enableCors({
     origin: origins,
     credentials: true,
+    methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "X-Learning-Context-Id",
+      "Idempotency-Key",
+      "x-request-id",
+    ],
   });
 
   app.useGlobalFilters(new ApiExceptionFilter());

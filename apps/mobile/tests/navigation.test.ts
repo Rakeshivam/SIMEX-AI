@@ -2,8 +2,9 @@ import { formatContextBadgeLabel } from "@simex/ui";
 import { describe, expect, it } from "vitest";
 import appConfig from "../app.json";
 import { DEFAULT_WAVE_1_CONTEXT, MOBILE_PRIMARY_TABS } from "../src/navigation/tabConfig";
+import { createMobileApiClient, getWave1ContextPresets } from "../src/state/sessionModel";
 
-describe("@simex/mobile Sprint 1 shell", () => {
+describe("@simex/mobile Sprint 2 shell & onboarding", () => {
   it("configures Expo Development Build (expo-dev-client) and on-device AR camera permission copy", () => {
     expect(appConfig.expo.name).toBe("SIMEX AI");
     expect(appConfig.expo.plugins).toContain("expo-dev-client");
@@ -20,5 +21,15 @@ describe("@simex/mobile Sprint 1 shell", () => {
     ]);
     expect(DEFAULT_WAVE_1_CONTEXT).toBe("SCHOOL");
     expect(formatContextBadgeLabel(DEFAULT_WAVE_1_CONTEXT, "en")).toContain("Classes 8-10");
+  });
+
+  it("prioritizes School (Wave 1 Primary), then College (Secondary), while keeping Professional Wave 2+", () => {
+    const presetsEn = getWave1ContextPresets("en");
+    expect(presetsEn.map((p) => p.contextType)).toEqual(["SCHOOL", "COLLEGE", "PROFESSIONAL"]);
+    expect(presetsEn[0]?.priorityTag).toBe("Primary Pilot");
+    expect(presetsEn[2]?.priorityTag).toBe("Wave 2+");
+
+    const client = createMobileApiClient();
+    expect(client).toBeDefined();
   });
 });

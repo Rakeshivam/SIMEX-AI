@@ -5,6 +5,7 @@ import {
   LANGUAGE_CODES,
   LEARNING_CONTEXT_TYPES,
   LEARNING_MODALITIES,
+  OTP_PURPOSES,
   QUALITY_TIERS,
   SIMULATION_DOMAINS,
   SUBSCRIPTION_TIERS,
@@ -22,6 +23,37 @@ export const difficultyLevelSchema = z.enum(DIFFICULTY_LEVELS);
 export const contentStatusSchema = z.enum(CONTENT_STATUSES);
 export const simulationDomainSchema = z.enum(SIMULATION_DOMAINS);
 export const consentTypeSchema = z.enum(CONSENT_TYPES);
+export const otpPurposeSchema = z.enum(OTP_PURPOSES);
+
+export const emailSchema = z.string().trim().toLowerCase().email("Valid email address required");
+export const phoneE164Schema = z
+  .string()
+  .trim()
+  .regex(/^\+[1-9]\d{7,14}$/, "Valid E.164 phone number required (e.g. +919876543210)");
+
+export const identifierSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => emailSchema.safeParse(val).success || phoneE164Schema.safeParse(val).success,
+    "Identifier must be a valid email or E.164 phone number"
+  );
+
+export const passwordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(128, "Password too long");
+
+export const otpCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "OTP must be a 6-digit code");
+
+export const dateOfBirthYearSchema = z
+  .number()
+  .int()
+  .min(1920, "Invalid birth year")
+  .max(new Date().getFullYear() - 5, "Learner birth year out of range");
 
 /** Bilingual string container allowing progressive Hindi translation without empty blanks. */
 export const i18nTextSchema = z.object({
@@ -32,6 +64,55 @@ export const i18nTextSchema = z.object({
 export const cursorPaginationQuerySchema = z.object({
   cursor: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const registerRequestSchema = z
+  .object({
+    email: emailSchema.optional(),
+    phoneE164: phoneE164Schema.optional(),
+    password: passwordSchema,
+    displayName: z.string().trim().min(2).max(80),
+    preferredLanguage: languageCodeSchema.default("en"),
+    dateOfBirthYear: dateOfBirthYearSchema.optional(),
+    acceptTermsVersion: z.string().trim().min(1).max(32).default("2026.1"),
+    acceptPrivacyVersion: z.string().trim().min(1).max(32).default("2026.1"),
+    guardianContact: z.string().trim().min(5).max(120).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.email && !data.phoneE164) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "At least one of email or phoneE164 is required",
+        path: ["email"],
+      });
+    }
+  });
+
+export const loginRequestSchema = z.object({
+  identifier: identifierSchema,
+  password: z.string().min(1, "Password is required").max(128),
+});
+
+export const otpRequestSchema = z.object({
+  identifier: identifierSchema,
+  purpose: otpPurposeSchema.default("LOGIN"),
+});
+
+export const otpVerifySchema = z.object({
+  identifier: identifierSchema,
+  purpose: otpPurposeSchema.default("LOGIN"),
+  code: otpCodeSchema,
+  displayName: z.string().trim().min(2).max(80).optional(),
+  preferredLanguage: languageCodeSchema.optional(),
+  dateOfBirthYear: dateOfBirthYearSchema.optional(),
+});
+
+export const refreshTokenRequestSchema = z.object({
+  refreshToken: z.string().min(20, "Valid refresh token required"),
+});
+
+export const logoutRequestSchema = z.object({
+  refreshToken: z.string().min(20).optional(),
 });
 
 export const updateProfileSchema = z.object({
@@ -50,6 +131,12 @@ export const createLearningContextSchema = z.object({
   isDefault: z.boolean().default(false),
 });
 
+export const updateLearningContextSchema = createLearningContextSchema
+  .partial()
+  .refine((val) => Object.keys(val).length > 0, {
+    message: "At least one context field must be provided",
+  });
+
 export const consentSubmissionSchema = z.object({
   consentType: consentTypeSchema,
   version: z.string().trim().min(1).max(32),
@@ -67,7 +154,32 @@ export const apiErrorEnvelopeSchema = z.object({
   }),
 });
 
+export function normalizeLearnerIdentifier(raw: string): string {
+  const trimmed = raw.trim();
+  const compactDigits = trimmed.replace(/[\s()-]/g, "");
+  if (/^[6-9]\d{9}$/.test(compactDigits)) {
+    return `+91${compactDigits}`;
+  }
+  if (/^0[6-9]\d{9}$/.test(compactDigits)) {
+    return `+91${compactDigits.slice(1)}`;
+  }
+  if (/^91[6-9]\d{9}$/.test(compactDigits)) {
+    return `+${compactDigits}`;
+  }
+  if (/^\+[1-9]\d{7,14}$/.test(compactDigits)) {
+    return compactDigits;
+  }
+  return trimmed.toLowerCase();
+}
+
+export type RegisterRequestInput = z.infer<typeof registerRequestSchema>;
+export type LoginRequestInput = z.infer<typeof loginRequestSchema>;
+export type OtpRequestInput = z.infer<typeof otpRequestSchema>;
+export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;
+export type RefreshTokenRequestInput = z.infer<typeof refreshTokenRequestSchema>;
+export type LogoutRequestInput = z.infer<typeof logoutRequestSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type CreateLearningContextInput = z.infer<typeof createLearningContextSchema>;
+export type UpdateLearningContextInput = z.infer<typeof updateLearningContextSchema>;
 export type ConsentSubmissionInput = z.infer<typeof consentSubmissionSchema>;
 export type CursorPaginationQuery = z.infer<typeof cursorPaginationQuerySchema>;

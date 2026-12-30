@@ -1,5 +1,6 @@
 import { SIMEX_BRAND, SIMEX_COLORS_LIGHT, formatContextBadgeLabel } from "@simex/ui";
 import type { LanguageCode } from "@simex/types";
+import { IdentityWorkspace } from "./IdentityWorkspace";
 
 export interface WebShellProps {
   language?: LanguageCode;
@@ -25,6 +26,8 @@ export function WebShell({ language = "en" }: WebShellProps) {
           borderBottom: `1px solid ${SIMEX_COLORS_LIGHT.borderSubtle}`,
           paddingBottom: 20,
           marginBottom: 32,
+          flexWrap: "wrap",
+          gap: 12,
         }}
       >
         <div>
@@ -93,6 +96,8 @@ export function WebShell({ language = "en" }: WebShellProps) {
           </p>
         </article>
       </section>
+
+      <IdentityWorkspace initialLanguage={language} />
     </main>
   );
 }

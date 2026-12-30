@@ -3,16 +3,19 @@ import { describe, expect, it } from "vitest";
 import { WebShell } from "../src/components/WebShell";
 
 describe("@simex/web", () => {
-  it("renders SIMEX AI branding and Wave 1 School/College pilot foundations", () => {
+  it("renders SIMEX AI branding, Wave 1 pilots, and Sprint 2 unified auth workspace", () => {
     const html = renderToStaticMarkup(<WebShell language="en" />);
     expect(html).toContain("SIMEX AI");
     expect(html).toContain("Learn anything. Experience everything.");
     expect(html).toContain("School (Classes 8-10 CBSE)");
     expect(html).toContain("College (Eng Year 1)");
+    expect(html).toContain("Unified SIMEX AI Account");
+    expect(html).toContain("Create Account");
   });
 
-  it("renders Hindi localized context pill without losing structure", () => {
+  it("renders clean Hindi localized context pill and auth strings", () => {
     const html = renderToStaticMarkup(<WebShell language="hi" />);
     expect(html).toContain("स्कूल (कक्षा 8-10)");
+    expect(html).toContain("एकीकृत शिक्षण खाता");
   });
 });

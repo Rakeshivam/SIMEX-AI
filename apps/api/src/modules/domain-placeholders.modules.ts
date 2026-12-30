@@ -1,17 +1,5 @@
 import { Module } from "@nestjs/common";
 
-/** Sprint 2+: OTP/Email auth, JWT rotation, DPDP guardian consents */
-@Module({})
-export class AuthModule {}
-
-/** Sprint 2+: Unified learner profile, language preferences, streak & goals */
-@Module({})
-export class ProfilesModule {}
-
-/** Sprint 2+: School / College / Professional learning context switcher */
-@Module({})
-export class ContextsModule {}
-
 /** Sprint 3+: Subjects, Curricula, Courses, Chapters, Lessons, Search */
 @Module({})
 export class CatalogModule {}

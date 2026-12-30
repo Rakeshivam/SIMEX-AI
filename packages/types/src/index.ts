@@ -43,6 +43,9 @@ export const CONSENT_TYPES = [
 ] as const;
 export type ConsentType = (typeof CONSENT_TYPES)[number];
 
+export const OTP_PURPOSES = ["LOGIN", "REGISTER", "GUARDIAN_VERIFY"] as const;
+export type OtpPurpose = (typeof OTP_PURPOSES)[number];
+
 /**
  * Wave 1 pilot curriculum codes prioritized before broad catalog expansion.
  * Architecture supports additional Wave 2+ curricula seamlessly.
@@ -92,6 +95,8 @@ export interface HealthCheckResponse {
   };
 }
 
+export type WaveStatus = "WAVE_1_PRIMARY" | "WAVE_1_SECONDARY" | "WAVE_2_UPCOMING";
+
 export interface LearningContextSummary {
   id: string;
   contextType: LearningContextType;
@@ -101,16 +106,68 @@ export interface LearningContextSummary {
   streamOrRole: string | null;
   preferredLanguage: LanguageCode;
   isDefault: boolean;
-  waveStatus: "WAVE_1_PRIMARY" | "WAVE_1_SECONDARY" | "WAVE_2_UPCOMING";
+  waveStatus: WaveStatus;
+}
+
+export interface ConsentRecordSummary {
+  consentType: ConsentType;
+  version: string;
+  granted: boolean;
+  grantedAt: string;
+  revokedAt: string | null;
 }
 
 export interface UserProfileSummary {
   id: string;
   userId: string;
+  email: string | null;
+  phoneE164: string | null;
+  role: UserRole;
   displayName: string;
   preferredLanguage: LanguageCode;
   dailyGoalMinutes: number;
   streakCount: number;
+  dateOfBirthYear: number | null;
+  isMinor: boolean;
+  requiresGuardianConsent: boolean;
   activeContext: LearningContextSummary | null;
+  contexts: LearningContextSummary[];
+  consents: ConsentRecordSummary[];
   tier: SubscriptionTier;
+}
+
+export interface AuthTokenPair {
+  tokenType: "Bearer";
+  accessToken: string;
+  refreshToken: string;
+  expiresInSeconds: number;
+}
+
+export interface AuthSessionResponse {
+  user: {
+    id: string;
+    email: string | null;
+    phoneE164: string | null;
+    role: UserRole;
+    status: UserStatus;
+    isMinor: boolean;
+    requiresGuardianConsent: boolean;
+  };
+  profile: UserProfileSummary;
+  tokens: AuthTokenPair;
+}
+
+export interface OtpRequestResponse {
+  accepted: true;
+  purpose: OtpPurpose;
+  channel: "EMAIL" | "SMS";
+  expiresInSeconds: number;
+  /** Strictly populated only in non-production environments to support local testing without SMS providers. */
+  devOtpPreview?: string;
+}
+
+export function resolveWaveStatus(contextType: LearningContextType): WaveStatus {
+  if (contextType === "SCHOOL") return "WAVE_1_PRIMARY";
+  if (contextType === "COLLEGE") return "WAVE_1_SECONDARY";
+  return "WAVE_2_UPCOMING";
 }

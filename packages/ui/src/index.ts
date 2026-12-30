@@ -1,4 +1,5 @@
 import type { LanguageCode, LearningContextType } from "@simex/types";
+export { resolveWaveStatus } from "@simex/types";
 
 export const SIMEX_COLORS_LIGHT = {
   brandPrimary: "#4169E1",
@@ -97,3 +98,45 @@ export function formatContextBadgeLabel(contextType: LearningContextType, langua
   };
   return labels[contextType][language] ?? labels[contextType].en;
 }
+
+export const SIMEX_SPRINT2_COPY: Record<
+  LanguageCode,
+  {
+    accountTitle: string;
+    signInTab: string;
+    registerTab: string;
+    otpTab: string;
+    contextSwitcherTitle: string;
+    professionalEarlyAccess: string;
+    guardianRequiredBanner: string;
+    guardianVerifiedBanner: string;
+    signOutButton: string;
+  }
+> = {
+  en: {
+    accountTitle: "Unified SIMEX AI Account",
+    signInTab: "Password Sign In",
+    registerTab: "Create Account",
+    otpTab: "OTP Login",
+    contextSwitcherTitle: "Active Learning Context",
+    professionalEarlyAccess:
+      "Professional upskilling is architecture-ready and launches in Wave 2 after School & College validation.",
+    guardianRequiredBanner:
+      "Guardian consent required for learners under 18 (DPDP Act readiness). Verify a parent or guardian contact.",
+    guardianVerifiedBanner: "Guardian consent verified and logged in audit ledger.",
+    signOutButton: "Sign Out",
+  },
+  hi: {
+    accountTitle: "एकीकृत शिक्षण खाता",
+    signInTab: "पासवर्ड से लॉगिन",
+    registerTab: "नया खाता बनाएं",
+    otpTab: "ओटीपी से लॉगिन",
+    contextSwitcherTitle: "सक्रिय शिक्षण स्तर",
+    professionalEarlyAccess:
+      "प्रोफेशनल प्रशिक्षण मॉड्यूल अगले चरण में उपलब्ध होंगे; अभी स्कूल और कॉलेज पायलट सक्रिय हैं।",
+    guardianRequiredBanner:
+      "18 वर्ष से कम आयु के विद्यार्थियों के लिए अभिभावक सहमति आवश्यक है।",
+    guardianVerifiedBanner: "अभिभावक सहमति सफलतापूर्वक दर्ज की गई है।",
+    signOutButton: "लॉग आउट",
+  },
+};

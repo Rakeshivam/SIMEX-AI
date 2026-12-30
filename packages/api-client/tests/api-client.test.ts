@@ -31,6 +31,30 @@ describe("@simex/api-client", () => {
     expect(seenHeaders?.get("X-Learning-Context-Id")).toBe("ctx-123");
   });
 
+  it("calls Sprint 2 auth, profile, and context activation endpoints cleanly", async () => {
+    const calls: Array<{ url: string; method: string }> = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      calls.push({ url: String(input), method: init?.method ?? "GET" });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    const client = new SimexApiClient({
+      baseUrl: "http://localhost:4000/v1",
+      getAccessToken: () => "jwt-token",
+      fetchImpl: mockFetch,
+    });
+
+    await client.requestOtp({ identifier: "+919876543210", purpose: "LOGIN" });
+    await client.updateProfileMe({ preferredLanguage: "hi", dailyGoalMinutes: 25 });
+    await client.activateContext("ctx-school-10");
+
+    expect(calls).toEqual([
+      { url: "http://localhost:4000/v1/auth/otp/request", method: "POST" },
+      { url: "http://localhost:4000/v1/profiles/me", method: "PATCH" },
+      { url: "http://localhost:4000/v1/contexts/ctx-school-10/activate", method: "POST" },
+    ]);
+  });
+
   it("parses standardized API error envelopes into SimexApiError", async () => {
     const mockFetch: typeof fetch = async () =>
       new Response(
@@ -47,5 +71,32 @@ describe("@simex/api-client", () => {
 
     const client = new SimexApiClient({ baseUrl: "http://localhost:4000/v1", fetchImpl: mockFetch });
     await expect(client.getHealth()).rejects.toBeInstanceOf(SimexApiError);
+  });
+
+  it("calls default globalThis.fetch without binding Window.fetch to SimexApiClient instance", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async function (this: unknown) {
+      if (this instanceof SimexApiClient) {
+        throw new TypeError("Illegal invocation");
+      }
+      return new Response(
+        JSON.stringify({
+          status: "ok",
+          service: "simex-api",
+          version: "0.1.0",
+          timestamp: "2026-12-30T07:00:00.000Z",
+          checks: { postgres: { status: "up" }, redis: { status: "up" } },
+        }),
+        { status: 200 }
+      );
+    };
+
+    try {
+      const client = new SimexApiClient({ baseUrl: "http://localhost:4000/v1" });
+      const res = await client.getHealth();
+      expect(res.status).toBe("ok");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

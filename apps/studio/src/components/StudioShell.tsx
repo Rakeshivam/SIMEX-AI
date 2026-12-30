@@ -1,5 +1,6 @@
 import { WAVE_1_HEART_MANIFEST_SAMPLE } from "@simex/content-schema";
 import { SIMEX_BRAND, SIMEX_COLORS_DARK } from "@simex/ui";
+import { StudioAuthBar } from "./StudioAuthBar";
 
 const STUDIO_ROLES = ["AUTHOR", "REVIEWER", "SME", "ADMIN"] as const;
 
@@ -14,6 +15,8 @@ export function StudioShell() {
           borderBottom: `1px solid ${SIMEX_COLORS_DARK.borderSubtle}`,
           paddingBottom: 18,
           marginBottom: 28,
+          flexWrap: "wrap",
+          gap: 12,
         }}
       >
         <div>
@@ -62,6 +65,8 @@ export function StudioShell() {
           {WAVE_1_HEART_MANIFEST_SAMPLE.arPlacementConfig?.physicalScaleMeters}m
         </p>
       </section>
+
+      <StudioAuthBar />
     </main>
   );
 }

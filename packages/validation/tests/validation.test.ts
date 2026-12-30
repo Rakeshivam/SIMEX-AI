@@ -4,6 +4,12 @@ import {
   createLearningContextSchema,
   cursorPaginationQuerySchema,
   i18nTextSchema,
+  loginRequestSchema,
+  normalizeLearnerIdentifier,
+  otpRequestSchema,
+  otpVerifySchema,
+  registerRequestSchema,
+  updateLearningContextSchema,
   updateProfileSchema,
 } from "../src";
 
@@ -35,6 +41,39 @@ describe("@simex/validation", () => {
       gradeOrSemester: "Semester 1",
     });
     expect(college.preferredLanguage).toBe("en");
+
+    expect(() => updateLearningContextSchema.parse({})).toThrow();
+  });
+
+  it("enforces auth, India-first E.164 phone OTP, and DPDP consent schemas", () => {
+    const reg = registerRequestSchema.parse({
+      phoneE164: "+919876543210",
+      password: "StrongPassword123",
+      displayName: "Aarav Sharma",
+      preferredLanguage: "hi",
+      dateOfBirthYear: 2011,
+      guardianContact: "parent@example.com",
+    });
+    expect(reg.phoneE164).toBe("+919876543210");
+
+    expect(() =>
+      registerRequestSchema.parse({
+        password: "StrongPassword123",
+        displayName: "Missing Contact",
+      })
+    ).toThrow();
+
+    expect(loginRequestSchema.parse({ identifier: "aarav@example.com", password: "secret" }).identifier).toBe(
+      "aarav@example.com"
+    );
+    expect(otpRequestSchema.parse({ identifier: "+919876543210" }).purpose).toBe("LOGIN");
+    expect(otpVerifySchema.parse({ identifier: "+919876543210", code: "123456" }).code).toBe("123456");
+    expect(() => otpVerifySchema.parse({ identifier: "+919876543210", code: "12a456" })).toThrow();
+
+    expect(normalizeLearnerIdentifier("9792877907")).toBe("+919792877907");
+    expect(normalizeLearnerIdentifier("09792877907")).toBe("+919792877907");
+    expect(normalizeLearnerIdentifier(" +91 97928-77907 ")).toBe("+919792877907");
+    expect(normalizeLearnerIdentifier("Aarav@Example.COM ")).toBe("aarav@example.com");
   });
 
   it("enforces cursor pagination caps and daily goal bounds", () => {
