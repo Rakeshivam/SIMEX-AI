@@ -1,0 +1,44 @@
+# Dependencies & Build Outputs
+node_modules/
+.pnpm-store/
+dist/
+build/
+.next/
+out/
+.turbo/
+.expo/
+.expo-shared/
+
+# Generated Native Folders (Expo Prebuild)
+apps/mobile/android/
+apps/mobile/ios/
+
+# Unity Generated Cache & Build Artifacts
+ar/unity-runtime/Library/
+ar/unity-runtime/Temp/
+ar/unity-runtime/Obj/
+ar/unity-runtime/Build/
+ar/unity-runtime/Builds/
+ar/unity-runtime/Logs/
+ar/unity-runtime/UserSettings/
+*.csproj
+*.unityproj
+*.sln
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.p8
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+
+# Logs, Coverage & OS Junk
+logs/
+*.log
+coverage/
+.DS_Store
+Thumbs.db
