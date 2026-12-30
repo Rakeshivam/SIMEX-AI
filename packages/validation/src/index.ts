@@ -172,6 +172,32 @@ export function normalizeLearnerIdentifier(raw: string): string {
   return trimmed.toLowerCase();
 }
 
+export const listSubjectsQuerySchema = z.object({
+  contextType: learningContextTypeSchema.optional(),
+  lang: languageCodeSchema.optional(),
+});
+
+export const listCoursesQuerySchema = z.object({
+  subjectSlug: z.string().trim().min(1).optional(),
+  contextType: learningContextTypeSchema.optional(),
+  modality: learningModalitySchema.optional(),
+  q: z.string().trim().max(100).optional(),
+  lang: languageCodeSchema.optional(),
+  cursor: z.string().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const unifiedSearchQuerySchema = z.object({
+  q: z.string().trim().min(1, "Search query is required").max(100),
+  contextType: learningContextTypeSchema.optional(),
+  modality: learningModalitySchema.optional(),
+  lang: languageCodeSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(30).default(12),
+});
+
+export type ListSubjectsQuery = z.infer<typeof listSubjectsQuerySchema>;
+export type ListCoursesQuery = z.infer<typeof listCoursesQuerySchema>;
+export type UnifiedSearchQuery = z.infer<typeof unifiedSearchQuerySchema>;
 export type RegisterRequestInput = z.infer<typeof registerRequestSchema>;
 export type LoginRequestInput = z.infer<typeof loginRequestSchema>;
 export type OtpRequestInput = z.infer<typeof otpRequestSchema>;

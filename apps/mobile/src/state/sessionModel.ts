@@ -1,5 +1,5 @@
 import { SimexApiClient } from "@simex/api-client";
-import type { LanguageCode, LearningContextType } from "@simex/types";
+import type { CourseSummary, LanguageCode, LearningContextType } from "@simex/types";
 import type { CreateLearningContextInput } from "@simex/validation";
 
 export interface MobileContextPreset {
@@ -50,6 +50,31 @@ export function getWave1ContextPresets(language: LanguageCode): MobileContextPre
       },
     },
   ];
+}
+
+export function filterMobileCourses(
+  courses: CourseSummary[],
+  opts: { labsOnly?: boolean; subjectSlug?: string; searchQuery?: string }
+): CourseSummary[] {
+  const needle = opts.searchQuery?.trim().toLowerCase() ?? "";
+  return courses.filter((course) => {
+    if (opts.labsOnly && !course.modalities.includes("SIMULATION")) {
+      return false;
+    }
+    if (opts.subjectSlug && opts.subjectSlug !== "ALL" && course.subjectSlug !== opts.subjectSlug) {
+      return false;
+    }
+    if (needle.length > 0) {
+      const hit =
+        course.title.toLowerCase().includes(needle) ||
+        course.summary.toLowerCase().includes(needle) ||
+        course.subjectTitle.toLowerCase().includes(needle) ||
+        course.titleI18n.en.toLowerCase().includes(needle) ||
+        (course.titleI18n.hi ? course.titleI18n.hi.toLowerCase().includes(needle) : false);
+      if (!hit) return false;
+    }
+    return true;
+  });
 }
 
 export function createMobileApiClient(

@@ -12,7 +12,120 @@ function createInMemoryStores() {
   const profiles: Array<Record<string, unknown>> = [];
   const contexts: Array<Record<string, unknown>> = [];
   const consents: Array<Record<string, unknown>> = [];
+  const enrollments: Array<Record<string, unknown>> = [];
   const kv = new Map<string, string>();
+
+  const seedSubjects = [
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      slug: "biology",
+      titleI18n: { en: "Biology", hi: "जीव विज्ञान" },
+      descriptionI18n: { en: "Human heart & cells in 3D/AR", hi: "मानव हृदय और कोशिकाएं" },
+      iconKey: "HeartBiology",
+      colorHex: "#E11D48",
+      supportedContexts: ["SCHOOL"],
+      sortOrder: 1,
+      isActive: true,
+    },
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      slug: "engineering",
+      titleI18n: { en: "Basic Engineering", hi: "मूलभूत अभियांत्रिकी" },
+      descriptionI18n: { en: "Gear trains & circuit analysis", hi: "गियर और परिपथ विश्लेषण" },
+      iconKey: "EngGears",
+      colorHex: "#16A36A",
+      supportedContexts: ["COLLEGE"],
+      sortOrder: 2,
+      isActive: true,
+    },
+  ];
+
+  const seedCourses = [
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      slug: "class-10-life-processes-anatomy",
+      subjectId: seedSubjects[0]!.id,
+      contextType: "SCHOOL",
+      difficulty: "BEGINNER",
+      requiredTier: "FREE",
+      status: "PUBLISHED",
+      titleI18n: { en: "Life Processes & Human Anatomy 3D", hi: "जैव प्रक्रम और मानव शरीर रचना" },
+      summaryI18n: { en: "Human heart in 3D/AR", hi: "मानव हृदय 3D में" },
+      thumbnailKey: "heart3d",
+      subject: seedSubjects[0]!,
+      mappings: [{ curriculum: { code: "CBSE_CLASS_10" } }],
+      chapters: [
+        {
+          id: "44444444-4444-4444-8444-444444444444",
+          slug: "double-circulation",
+          titleI18n: { en: "Ch 6 · Transportation in Humans", hi: "अध्याय 6 · परिवहन" },
+          sortOrder: 1,
+          estimatedMinutes: 12,
+          status: "PUBLISHED",
+          lessons: [
+            {
+              id: "55555555-5555-4555-8555-555555555555",
+              slug: "human-heart-chambers",
+              titleI18n: { en: "Human Heart & Double Circulation", hi: "मानव हृदय और दोहरा परिसंचरण" },
+              summaryI18n: { en: "Inspect cardiac chambers", hi: "हृदय कक्ष देखें" },
+              primaryModality: "MARKERLESS_AR",
+              estimatedMinutes: 12,
+              supports3d: true,
+              supportsAr: true,
+              supportsSimulation: false,
+              experienceSlug: "human-heart-cutaway",
+              simulationSlug: null,
+              requiredTier: "FREE",
+              status: "PUBLISHED",
+              sortOrder: 1,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666666",
+      slug: "eng-year1-physics-circuits-mechanics",
+      subjectId: seedSubjects[1]!.id,
+      contextType: "COLLEGE",
+      difficulty: "INTERMEDIATE",
+      requiredTier: "FREE",
+      status: "PUBLISHED",
+      titleI18n: { en: "First-Year Engineering Physics & Mechanics", hi: "प्रथम वर्ष इंजीनियरिंग भौतिकी" },
+      summaryI18n: { en: "Circuits & gears lab", hi: "परिपथ व गियर प्रयोग" },
+      thumbnailKey: "gears3d",
+      subject: seedSubjects[1]!,
+      mappings: [{ curriculum: { code: "ENG_YEAR_01" } }],
+      chapters: [
+        {
+          id: "77777777-7777-4777-8777-777777777777",
+          slug: "eng-circuits",
+          titleI18n: { en: "Module 1 · Circuits", hi: "मॉड्यूल 1 · परिपथ" },
+          sortOrder: 1,
+          estimatedMinutes: 14,
+          status: "PUBLISHED",
+          lessons: [
+            {
+              id: "88888888-8888-4888-8888-888888888888",
+              slug: "eng-dc-power-transfer-lab",
+              titleI18n: { en: "Circuit Analysis & Ohm's Law Lab", hi: "परिपथ विश्लेषण और ओम का नियम" },
+              summaryI18n: { en: "Deterministic DC lab", hi: "वर्चुअल डीसी प्रयोग" },
+              primaryModality: "SIMULATION",
+              estimatedMinutes: 14,
+              supports3d: false,
+              supportsAr: false,
+              supportsSimulation: true,
+              experienceSlug: null,
+              simulationSlug: "dc-ohms-law-lab",
+              requiredTier: "FREE",
+              status: "PUBLISHED",
+              sortOrder: 1,
+            },
+          ],
+        },
+      ],
+    },
+  ];
 
   const fakeTx = {
     user: {
@@ -152,6 +265,87 @@ function createInMemoryStores() {
         consents.push(row);
         return row;
       },
+    },
+    subject: {
+      findMany: async ({ where }: { where: Record<string, unknown> }) => {
+        const ctxHas = (where.supportedContexts as { has?: string } | undefined)?.has;
+        return seedSubjects
+          .filter((s) => !ctxHas || s.supportedContexts.includes(ctxHas))
+          .map((s) => ({
+            ...s,
+            courses: seedCourses.filter(
+              (c) => c.subjectId === s.id && (!ctxHas || c.contextType === ctxHas)
+            ),
+          }));
+      },
+    },
+    course: {
+      findMany: async ({ where }: { where: Record<string, unknown> }) => {
+        const subSlug = (where.subject as { slug?: string } | undefined)?.slug;
+        return seedCourses.filter(
+          (c) =>
+            (!where.contextType || c.contextType === where.contextType) &&
+            (!subSlug || c.subject.slug === subSlug)
+        );
+      },
+      findFirst: async ({ where }: { where: Record<string, unknown> }) =>
+        seedCourses.find(
+          (c) => (!where.id || c.id === where.id) && (!where.slug || c.slug === where.slug)
+        ) ?? null,
+    },
+    lesson: {
+      findMany: async ({ where }: { where: Record<string, unknown> }) => {
+        const ctxType = (
+          where.chapter as { course?: { contextType?: string } } | undefined
+        )?.course?.contextType;
+        return seedCourses
+          .filter((c) => !ctxType || c.contextType === ctxType)
+          .flatMap((c) =>
+            c.chapters.flatMap((ch) =>
+              ch.lessons.map((ls) => ({
+                ...ls,
+                chapter: { course: { id: c.id, slug: c.slug, titleI18n: c.titleI18n, contextType: c.contextType, subject: { slug: c.subject.slug, colorHex: c.subject.colorHex } } },
+              }))
+            )
+          );
+      },
+    },
+    enrollment: {
+      findMany: async ({ where }: { where: { learnerProfileId: string } }) =>
+        enrollments
+          .filter((e) => e.learnerProfileId === where.learnerProfileId)
+          .map((e) => ({
+            ...e,
+            course: seedCourses.find((c) => c.id === e.courseId),
+          })),
+      findUnique: async ({
+        where,
+      }: {
+        where: { learnerProfileId_courseId: { learnerProfileId: string; courseId: string } };
+      }) =>
+        enrollments.find(
+          (e) =>
+            e.learnerProfileId === where.learnerProfileId_courseId.learnerProfileId &&
+            e.courseId === where.learnerProfileId_courseId.courseId
+        ) ?? null,
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        const row = {
+          id: randomUUID(),
+          enrolledAt: new Date(),
+          lastAccessedAt: new Date(),
+          ...data,
+        };
+        enrollments.push(row);
+        return row;
+      },
+      update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
+        const row = enrollments.find((e) => e.id === where.id);
+        if (row) Object.assign(row, data);
+        return row;
+      },
+    },
+    learningProgress: {
+      findMany: async () => [],
     },
   };
 
@@ -316,5 +510,49 @@ describe("Sprint 2 HTTP End-to-End Pipeline (CORS + Auth + Context Switcher)", (
     expect(profileAfter.preferredLanguage).toBe("hi");
     expect(profileAfter.activeContext.contextType).toBe("COLLEGE");
     expect(profileAfter.activeContext.waveStatus).toBe("WAVE_1_SECONDARY");
+
+    // 5. Sprint 3 Catalog, Unified Hindi Search, Enrollment & Context-Adaptive Home Recommendations
+    const collegeSubRes = await fetch(`${baseUrl}/subjects`, {
+      headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
+    });
+    expect(collegeSubRes.status).toBe(200);
+    const collegeSubjects = (await collegeSubRes.json()) as Array<{ slug: string; title: string }>;
+    expect(collegeSubjects.map((s) => s.slug)).toEqual(["engineering"]);
+    expect(collegeSubjects[0]?.title).toBe("मूलभूत अभियांत्रिकी");
+
+    const searchRes = await fetch(
+      `${baseUrl}/search?q=${encodeURIComponent("हृदय")}&contextType=SCHOOL&lang=hi`
+    );
+    expect(searchRes.status).toBe(200);
+    const searchBody = (await searchRes.json()) as {
+      courses: Array<{ slug: string }>;
+      lessons: Array<{ experienceSlug: string | null }>;
+    };
+    expect(searchBody.courses[0]?.slug).toBe("class-10-life-processes-anatomy");
+    expect(searchBody.lessons[0]?.experienceSlug).toBe("human-heart-cutaway");
+
+    const enrollRes = await fetch(
+      `${baseUrl}/courses/66666666-6666-4666-8666-666666666666/enroll`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
+      }
+    );
+    expect(enrollRes.status).toBe(201);
+
+    const homeRes = await fetch(`${baseUrl}/recommendations/home`, {
+      headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
+    });
+    expect(homeRes.status).toBe(200);
+    const homeBody = (await homeRes.json()) as {
+      language: string;
+      continueLearning: { courseSlug: string } | null;
+      recommendedCourses: Array<{ slug: string; isEnrolled: boolean }>;
+      immersiveHighlights: Array<{ slug: string }>;
+    };
+    expect(homeBody.language).toBe("hi");
+    expect(homeBody.continueLearning?.courseSlug).toBe("eng-year1-physics-circuits-mechanics");
+    expect(homeBody.recommendedCourses[0]?.isEnrolled).toBe(true);
+    expect(homeBody.immersiveHighlights[0]?.slug).toBe("eng-dc-power-transfer-lab");
   });
 });

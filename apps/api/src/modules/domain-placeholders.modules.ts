@@ -1,9 +1,5 @@
 import { Module } from "@nestjs/common";
 
-/** Sprint 3+: Subjects, Curricula, Courses, Chapters, Lessons, Search */
-@Module({})
-export class CatalogModule {}
-
 /** Sprint 4+: Reusable 3D/AR experiences & versioned asset manifests */
 @Module({})
 export class ExperiencesModule {}

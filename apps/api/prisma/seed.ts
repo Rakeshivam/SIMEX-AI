@@ -1,0 +1,187 @@
+import { PrismaClient } from "@prisma/client";
+import {
+  WAVE_1_COURSES_SEED,
+  WAVE_1_CURRICULA_SEED,
+  WAVE_1_SUBJECTS_SEED,
+} from "../src/modules/catalog/wave1-seed-data";
+
+const prisma = new PrismaClient();
+
+export async function runWave1Seed(): Promise<void> {
+  const curriculumIdByCode = new Map<string, string>();
+  for (const c of WAVE_1_CURRICULA_SEED) {
+    const row = await prisma.curriculum.upsert({
+      where: { code: c.code },
+      update: {
+        nameI18n: c.nameI18n as object,
+        contextType: c.contextType,
+        authority: c.authority,
+        isActive: true,
+      },
+      create: {
+        code: c.code,
+        nameI18n: c.nameI18n as object,
+        contextType: c.contextType,
+        authority: c.authority,
+        regionCode: "IN",
+        isActive: true,
+      },
+    });
+    curriculumIdByCode.set(c.code, row.id);
+  }
+
+  const subjectIdBySlug = new Map<string, string>();
+  for (const s of WAVE_1_SUBJECTS_SEED) {
+    const row = await prisma.subject.upsert({
+      where: { slug: s.slug },
+      update: {
+        titleI18n: s.titleI18n as object,
+        descriptionI18n: s.descriptionI18n as object,
+        iconKey: s.iconKey,
+        colorHex: s.colorHex,
+        supportedContexts: s.supportedContexts,
+        sortOrder: s.sortOrder,
+        isActive: true,
+      },
+      create: {
+        slug: s.slug,
+        titleI18n: s.titleI18n as object,
+        descriptionI18n: s.descriptionI18n as object,
+        iconKey: s.iconKey,
+        colorHex: s.colorHex,
+        supportedContexts: s.supportedContexts,
+        sortOrder: s.sortOrder,
+        isActive: true,
+      },
+    });
+    subjectIdBySlug.set(s.slug, row.id);
+  }
+
+  for (const courseDef of WAVE_1_COURSES_SEED) {
+    const subjectId = subjectIdBySlug.get(courseDef.subjectSlug);
+    const curriculumId = curriculumIdByCode.get(courseDef.curriculumCode);
+    if (!subjectId || !curriculumId) {
+      throw new Error(`Missing subject/curriculum reference for course ${courseDef.slug}`);
+    }
+
+    const course = await prisma.course.upsert({
+      where: { slug: courseDef.slug },
+      update: {
+        subjectId,
+        titleI18n: courseDef.titleI18n as object,
+        summaryI18n: courseDef.summaryI18n as object,
+        contextType: courseDef.contextType,
+        difficulty: courseDef.difficulty,
+        requiredTier: courseDef.requiredTier,
+        status: "PUBLISHED",
+        thumbnailKey: courseDef.thumbnailKey,
+      },
+      create: {
+        subjectId,
+        slug: courseDef.slug,
+        titleI18n: courseDef.titleI18n as object,
+        summaryI18n: courseDef.summaryI18n as object,
+        contextType: courseDef.contextType,
+        difficulty: courseDef.difficulty,
+        requiredTier: courseDef.requiredTier,
+        status: "PUBLISHED",
+        publishedAt: new Date(),
+        thumbnailKey: courseDef.thumbnailKey,
+      },
+    });
+
+    await prisma.curriculumMapping.upsert({
+      where: {
+        curriculumId_courseId: { curriculumId, courseId: course.id },
+      },
+      update: { externalStandardCode: courseDef.curriculumCode },
+      create: {
+        curriculumId,
+        courseId: course.id,
+        externalStandardCode: courseDef.curriculumCode,
+      },
+    });
+
+    for (const chDef of courseDef.chapters) {
+      const chapter = await prisma.chapter.upsert({
+        where: { courseId_slug: { courseId: course.id, slug: chDef.slug } },
+        update: {
+          titleI18n: chDef.titleI18n as object,
+          sortOrder: chDef.sortOrder,
+          estimatedMinutes: chDef.estimatedMinutes,
+          status: "PUBLISHED",
+        },
+        create: {
+          courseId: course.id,
+          slug: chDef.slug,
+          titleI18n: chDef.titleI18n as object,
+          sortOrder: chDef.sortOrder,
+          estimatedMinutes: chDef.estimatedMinutes,
+          status: "PUBLISHED",
+        },
+      });
+
+      for (const lsDef of chDef.lessons) {
+        const lesson = await prisma.lesson.upsert({
+          where: { chapterId_slug: { chapterId: chapter.id, slug: lsDef.slug } },
+          update: {
+            titleI18n: lsDef.titleI18n as object,
+            summaryI18n: lsDef.summaryI18n as object,
+            primaryModality: lsDef.primaryModality,
+            estimatedMinutes: lsDef.estimatedMinutes,
+            supports3d: lsDef.supports3d,
+            supportsAr: lsDef.supportsAr,
+            supportsSimulation: lsDef.supportsSimulation,
+            experienceSlug: lsDef.experienceSlug ?? null,
+            simulationSlug: lsDef.simulationSlug ?? null,
+            requiredTier: lsDef.requiredTier ?? "FREE",
+            status: "PUBLISHED",
+            sortOrder: lsDef.sortOrder,
+          },
+          create: {
+            chapterId: chapter.id,
+            slug: lsDef.slug,
+            titleI18n: lsDef.titleI18n as object,
+            summaryI18n: lsDef.summaryI18n as object,
+            primaryModality: lsDef.primaryModality,
+            estimatedMinutes: lsDef.estimatedMinutes,
+            supports3d: lsDef.supports3d,
+            supportsAr: lsDef.supportsAr,
+            supportsSimulation: lsDef.supportsSimulation,
+            experienceSlug: lsDef.experienceSlug ?? null,
+            simulationSlug: lsDef.simulationSlug ?? null,
+            requiredTier: lsDef.requiredTier ?? "FREE",
+            status: "PUBLISHED",
+            sortOrder: lsDef.sortOrder,
+          },
+        });
+
+        await prisma.curriculumMapping.upsert({
+          where: {
+            curriculumId_lessonId: { curriculumId, lessonId: lesson.id },
+          },
+          update: { externalStandardCode: courseDef.curriculumCode },
+          create: {
+            curriculumId,
+            lessonId: lesson.id,
+            externalStandardCode: courseDef.curriculumCode,
+          },
+        });
+      }
+    }
+  }
+}
+
+if (require.main === module) {
+  runWave1Seed()
+    .then(() => {
+      console.log("SIMEX AI Wave 1 catalog seeded successfully.");
+    })
+    .catch((err) => {
+      console.error("Wave 1 seed failed:", err);
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}

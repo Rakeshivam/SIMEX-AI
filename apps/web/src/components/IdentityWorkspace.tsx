@@ -5,6 +5,7 @@ import type { LanguageCode, LearningContextType, UserProfileSummary } from "@sim
 import { SIMEX_COLORS_LIGHT, SIMEX_SPRINT2_COPY, formatContextBadgeLabel } from "@simex/ui";
 import { normalizeLearnerIdentifier } from "@simex/validation";
 import { useMemo, useState } from "react";
+import { CatalogDiscoverySection } from "./CatalogDiscoverySection";
 
 type AuthTab = "login" | "register" | "otp";
 
@@ -265,7 +266,8 @@ export function IdentityWorkspace({ initialLanguage = "en" }: { initialLanguage?
   }
 
   return (
-    <section
+    <>
+      <section
       style={{
         marginTop: 28,
         backgroundColor: SIMEX_COLORS_LIGHT.bgSurface,
@@ -629,6 +631,9 @@ export function IdentityWorkspace({ initialLanguage = "en" }: { initialLanguage?
           </div>
         </div>
       )}
-    </section>
+      </section>
+
+      <CatalogDiscoverySection client={client} language={language} profile={profile} />
+    </>
   );
 }

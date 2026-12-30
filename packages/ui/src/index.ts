@@ -140,3 +140,64 @@ export const SIMEX_SPRINT2_COPY: Record<
     signOutButton: "लॉग आउट",
   },
 };
+
+export const SIMEX_SPRINT3_COPY: Record<
+  LanguageCode,
+  {
+    homeGreetingPrefix: string;
+    dailyGoalLabel: string;
+    continueLearningTitle: string;
+    subjectsTitle: string;
+    exploreTitle: string;
+    searchPlaceholder: string;
+    immersiveTitle: string;
+    recommendedTitle: string;
+    recentActivityTitle: string;
+    allSubjectsChip: string;
+    enrollButton: string;
+    enrolledBadge: string;
+    viewChaptersButton: string;
+    emptySearchTitle: string;
+    emptyProfessionalTitle: string;
+    emptyProfessionalBody: string;
+  }
+> = {
+  en: {
+    homeGreetingPrefix: "Namaste",
+    dailyGoalLabel: "Daily Learning Goal",
+    continueLearningTitle: "Continue Learning",
+    subjectsTitle: "Subjects",
+    exploreTitle: "Explore Wave 1 Catalog",
+    searchPlaceholder: "Search heart, Ohm's law, cell, lens, gears...",
+    immersiveTitle: "Featured 3D, AR & Virtual Labs",
+    recommendedTitle: "Recommended For Your Level",
+    recentActivityTitle: "Recent Activity",
+    allSubjectsChip: "All Subjects",
+    enrollButton: "Enroll Free",
+    enrolledBadge: "Enrolled",
+    viewChaptersButton: "Chapters & Lessons",
+    emptySearchTitle: "No matching modules found — try another topic or clear filters.",
+    emptyProfessionalTitle: "Professional Content Wave Launching Next",
+    emptyProfessionalBody:
+      "Wave 1 prioritizes Class 8-10 CBSE & 1st-Year Engineering. Switch context above to explore live modules now.",
+  },
+  hi: {
+    homeGreetingPrefix: "नमस्ते",
+    dailyGoalLabel: "दैनिक अध्ययन लक्ष्य",
+    continueLearningTitle: "सीखना जारी रखें",
+    subjectsTitle: "विषय",
+    exploreTitle: "प्रमुख पाठ्यक्रम संग्रह",
+    searchPlaceholder: "हृदय, ओम नियम, कोशिका, लेंस या गियर खोजें...",
+    immersiveTitle: "प्रमुख त्रिविमीय और वर्चुअल प्रयोग",
+    recommendedTitle: "आपके स्तर के अनुसार सुझाव",
+    recentActivityTitle: "हाल की गतिविधि",
+    allSubjectsChip: "सभी विषय",
+    enrollButton: "निःशुल्क जुड़ें",
+    enrolledBadge: "पंजीकृत",
+    viewChaptersButton: "अध्याय और पाठ देखें",
+    emptySearchTitle: "कोई मेल खाने वाला पाठ नहीं मिला — कृपया दूसरा विषय खोजें।",
+    emptyProfessionalTitle: "प्रोफेशनल मॉड्यूल अगले चरण में आएंगे",
+    emptyProfessionalBody:
+      "प्रथम चरण में स्कूल व इंजीनियरिंग पाठ्यक्रम सक्रिय हैं। जीवंत मॉड्यूल देखने के लिए ऊपर स्तर बदलें।",
+  },
+};

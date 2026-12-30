@@ -2,7 +2,11 @@ import { formatContextBadgeLabel } from "@simex/ui";
 import { describe, expect, it } from "vitest";
 import appConfig from "../app.json";
 import { DEFAULT_WAVE_1_CONTEXT, MOBILE_PRIMARY_TABS } from "../src/navigation/tabConfig";
-import { createMobileApiClient, getWave1ContextPresets } from "../src/state/sessionModel";
+import {
+  createMobileApiClient,
+  filterMobileCourses,
+  getWave1ContextPresets,
+} from "../src/state/sessionModel";
 
 describe("@simex/mobile Sprint 2 shell & onboarding", () => {
   it("configures Expo Development Build (expo-dev-client) and on-device AR camera permission copy", () => {
@@ -31,5 +35,56 @@ describe("@simex/mobile Sprint 2 shell & onboarding", () => {
 
     const client = createMobileApiClient();
     expect(client).toBeDefined();
+  });
+
+  it("filters Explore & Labs tabs cleanly across subjects, modalities, and Hindi titles", () => {
+    const sampleCourses = [
+      {
+        id: "c1",
+        slug: "heart",
+        subjectId: "s1",
+        subjectSlug: "biology",
+        subjectTitle: "Biology",
+        subjectColorHex: "#E11D48",
+        contextType: "SCHOOL" as const,
+        waveStatus: "WAVE_1_PRIMARY" as const,
+        difficulty: "BEGINNER" as const,
+        requiredTier: "FREE" as const,
+        title: "Human Heart",
+        summary: "Cardiac 3D",
+        titleI18n: { en: "Human Heart", hi: "मानव हृदय" },
+        thumbnailKey: null,
+        chapterCount: 1,
+        lessonCount: 1,
+        totalMinutes: 12,
+        isEnrolled: false,
+        modalities: ["MARKERLESS_AR" as const],
+      },
+      {
+        id: "c2",
+        slug: "ohms",
+        subjectId: "s2",
+        subjectSlug: "physics",
+        subjectTitle: "Physics",
+        subjectColorHex: "#4169E1",
+        contextType: "SCHOOL" as const,
+        waveStatus: "WAVE_1_PRIMARY" as const,
+        difficulty: "INTERMEDIATE" as const,
+        requiredTier: "FREE" as const,
+        title: "Ohm's Law Lab",
+        summary: "DC circuits",
+        titleI18n: { en: "Ohm's Law Lab", hi: "ओम का नियम" },
+        thumbnailKey: null,
+        chapterCount: 1,
+        lessonCount: 1,
+        totalMinutes: 14,
+        isEnrolled: true,
+        modalities: ["SIMULATION" as const],
+      },
+    ];
+
+    expect(filterMobileCourses(sampleCourses, { labsOnly: true })).toHaveLength(1);
+    expect(filterMobileCourses(sampleCourses, { searchQuery: "हृदय" })).toHaveLength(1);
+    expect(filterMobileCourses(sampleCourses, { subjectSlug: "physics" })[0]?.slug).toBe("ohms");
   });
 });

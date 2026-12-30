@@ -4,11 +4,13 @@ import {
   createLearningContextSchema,
   cursorPaginationQuerySchema,
   i18nTextSchema,
+  listCoursesQuerySchema,
   loginRequestSchema,
   normalizeLearnerIdentifier,
   otpRequestSchema,
   otpVerifySchema,
   registerRequestSchema,
+  unifiedSearchQuerySchema,
   updateLearningContextSchema,
   updateProfileSchema,
 } from "../src";
@@ -87,5 +89,9 @@ describe("@simex/validation", () => {
         granted: true,
       }).granted
     ).toBe(true);
+
+    expect(listCoursesQuerySchema.parse({ contextType: "SCHOOL", modality: "THREE_D" }).limit).toBe(20);
+    expect(() => unifiedSearchQuerySchema.parse({ q: "   " })).toThrow();
+    expect(unifiedSearchQuerySchema.parse({ q: "heart", lang: "hi" }).limit).toBe(12);
   });
 });

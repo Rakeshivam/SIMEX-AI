@@ -47,11 +47,19 @@ describe("@simex/api-client", () => {
     await client.requestOtp({ identifier: "+919876543210", purpose: "LOGIN" });
     await client.updateProfileMe({ preferredLanguage: "hi", dailyGoalMinutes: 25 });
     await client.activateContext("ctx-school-10");
+    await client.getSubjects({ contextType: "SCHOOL", lang: "hi" });
+    await client.getCourses({ subjectSlug: "biology", limit: 10 });
+    await client.searchCatalog({ q: "heart", lang: "en", limit: 12 });
+    await client.getHomeRecommendations("hi");
 
     expect(calls).toEqual([
       { url: "http://localhost:4000/v1/auth/otp/request", method: "POST" },
       { url: "http://localhost:4000/v1/profiles/me", method: "PATCH" },
       { url: "http://localhost:4000/v1/contexts/ctx-school-10/activate", method: "POST" },
+      { url: "http://localhost:4000/v1/subjects?contextType=SCHOOL&lang=hi", method: "GET" },
+      { url: "http://localhost:4000/v1/courses?subjectSlug=biology&limit=10", method: "GET" },
+      { url: "http://localhost:4000/v1/search?q=heart&lang=en&limit=12", method: "GET" },
+      { url: "http://localhost:4000/v1/recommendations/home?lang=hi", method: "GET" },
     ]);
   });
 

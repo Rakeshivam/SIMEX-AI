@@ -19,3 +19,10 @@ export const CurrentAuth = createParamDecorator(
     return req.auth;
   }
 );
+
+export const OptionalAuth = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): RequestAuthContext | undefined => {
+    const req = ctx.switchToHttp().getRequest<{ auth?: RequestAuthContext }>();
+    return req.auth;
+  }
+);

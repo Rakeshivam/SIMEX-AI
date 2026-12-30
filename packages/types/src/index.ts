@@ -171,3 +171,133 @@ export function resolveWaveStatus(contextType: LearningContextType): WaveStatus 
   if (contextType === "COLLEGE") return "WAVE_1_SECONDARY";
   return "WAVE_2_UPCOMING";
 }
+
+export type ProgressStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+
+export interface SubjectSummary {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  titleI18n: I18nText;
+  iconKey: string;
+  colorHex: string;
+  supportedContexts: LearningContextType[];
+  courseCount: number;
+}
+
+export interface LessonCatalogItem {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  titleI18n: I18nText;
+  primaryModality: LearningModality;
+  estimatedMinutes: number;
+  supports3d: boolean;
+  supportsAr: boolean;
+  supportsSimulation: boolean;
+  experienceSlug: string | null;
+  simulationSlug: string | null;
+  requiredTier: SubscriptionTier;
+  progressStatus: ProgressStatus;
+  percentComplete: number;
+}
+
+export interface ChapterDetail {
+  id: string;
+  slug: string;
+  title: string;
+  titleI18n: I18nText;
+  sortOrder: number;
+  estimatedMinutes: number;
+  lessons: LessonCatalogItem[];
+}
+
+export interface CourseSummary {
+  id: string;
+  slug: string;
+  subjectId: string;
+  subjectSlug: string;
+  subjectTitle: string;
+  subjectColorHex: string;
+  contextType: LearningContextType;
+  waveStatus: WaveStatus;
+  difficulty: DifficultyLevel;
+  requiredTier: SubscriptionTier;
+  title: string;
+  summary: string;
+  titleI18n: I18nText;
+  thumbnailKey: string | null;
+  chapterCount: number;
+  lessonCount: number;
+  totalMinutes: number;
+  isEnrolled: boolean;
+  modalities: LearningModality[];
+}
+
+export interface CourseDetailResponse extends CourseSummary {
+  curriculumCodes: string[];
+  chapters: ChapterDetail[];
+}
+
+export interface EnrollmentResponse {
+  id: string;
+  courseId: string;
+  contextId: string | null;
+  enrolledAt: string;
+  alreadyEnrolled: boolean;
+}
+
+export interface UnifiedSearchResponse {
+  query: string;
+  contextType: LearningContextType | null;
+  subjects: SubjectSummary[];
+  courses: CourseSummary[];
+  lessons: Array<
+    LessonCatalogItem & {
+      courseId: string;
+      courseSlug: string;
+      courseTitle: string;
+      subjectSlug: string;
+      contextType: LearningContextType;
+    }
+  >;
+}
+
+export interface ContinueLearningItem {
+  courseId: string;
+  courseSlug: string;
+  courseTitle: string;
+  lessonId: string;
+  lessonTitle: string;
+  primaryModality: LearningModality;
+  percentComplete: number;
+}
+
+export interface HomeRecommendationsResponse {
+  activeContext: LearningContextSummary | null;
+  language: LanguageCode;
+  waveNotice: string | null;
+  dailyGoal: {
+    targetMinutes: number;
+    completedMinutesToday: number;
+    streakCount: number;
+  };
+  continueLearning: ContinueLearningItem | null;
+  subjectShortcuts: SubjectSummary[];
+  recommendedCourses: CourseSummary[];
+  immersiveHighlights: Array<
+    LessonCatalogItem & {
+      courseSlug: string;
+      courseTitle: string;
+      subjectColorHex: string;
+    }
+  >;
+  recentActivity: Array<{
+    type: "ENROLLMENT" | "PROGRESS";
+    title: string;
+    subtitle: string;
+    occurredAt: string;
+  }>;
+}

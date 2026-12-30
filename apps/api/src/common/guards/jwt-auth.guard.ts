@@ -82,6 +82,17 @@ export class JwtAuthGuard implements CanActivate {
 }
 
 @Injectable()
+export class OptionalJwtAuthGuard extends JwtAuthGuard {
+  override async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<Request>();
+    if (!req.headers.authorization) {
+      return true;
+    }
+    return super.canActivate(context);
+  }
+}
+
+@Injectable()
 export class RolesGuard implements CanActivate {
   constructor(@Inject(Reflector) private readonly reflector: Reflector) {}
 

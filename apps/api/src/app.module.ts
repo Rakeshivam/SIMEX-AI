@@ -3,16 +3,17 @@ import { ConfigModule } from "@nestjs/config";
 import { validateApiEnv } from "./config/env.schema";
 import { InfrastructureModule } from "./infrastructure/infrastructure.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { CatalogModule } from "./modules/catalog/catalog.module";
 import { ContextsModule } from "./modules/contexts/contexts.module";
 import {
   AiModule,
-  CatalogModule,
   ExperiencesModule,
   SimulationsModule,
   StudioModule,
 } from "./modules/domain-placeholders.modules";
 import { HealthModule } from "./modules/health/health.module";
 import { ProfilesModule } from "./modules/profiles/profiles.module";
+import { RecommendationsModule } from "./modules/recommendations/recommendations.module";
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { ProfilesModule } from "./modules/profiles/profiles.module";
     ProfilesModule,
     ContextsModule,
     CatalogModule,
+    RecommendationsModule,
     ExperiencesModule,
     SimulationsModule,
     AiModule,

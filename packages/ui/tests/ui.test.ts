@@ -4,6 +4,7 @@ import {
   SIMEX_COLORS_DARK,
   SIMEX_COLORS_LIGHT,
   SIMEX_SPRINT2_COPY,
+  SIMEX_SPRINT3_COPY,
   formatContextBadgeLabel,
   getThemeTokens,
   resolveWaveStatus,
@@ -24,5 +25,7 @@ describe("@simex/ui", () => {
     expect(resolveWaveStatus("COLLEGE")).toBe("WAVE_1_SECONDARY");
     expect(resolveWaveStatus("PROFESSIONAL")).toBe("WAVE_2_UPCOMING");
     expect(/[A-Za-z]/.test(SIMEX_SPRINT2_COPY.hi.accountTitle)).toBe(false);
+    expect(/[A-Za-z]/.test(SIMEX_SPRINT3_COPY.hi.exploreTitle)).toBe(false);
+    expect(/[A-Za-z]/.test(SIMEX_SPRINT3_COPY.hi.searchPlaceholder)).toBe(false);
   });
 });

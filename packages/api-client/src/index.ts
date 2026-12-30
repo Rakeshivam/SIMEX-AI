@@ -2,18 +2,29 @@ import type {
   ApiErrorEnvelope,
   AuthSessionResponse,
   ConsentRecordSummary,
+  CourseDetailResponse,
+  CourseSummary,
+  CursorPage,
+  EnrollmentResponse,
   HealthCheckResponse,
+  HomeRecommendationsResponse,
+  LanguageCode,
   LearningContextSummary,
   OtpRequestResponse,
+  SubjectSummary,
+  UnifiedSearchResponse,
   UserProfileSummary,
 } from "@simex/types";
 import type {
   ConsentSubmissionInput,
   CreateLearningContextInput,
+  ListCoursesQuery,
+  ListSubjectsQuery,
   LoginRequestInput,
   OtpRequestInput,
   OtpVerifyInput,
   RegisterRequestInput,
+  UnifiedSearchQuery,
   UpdateLearningContextInput,
   UpdateProfileInput,
 } from "@simex/validation";
@@ -191,5 +202,66 @@ export class SimexApiClient {
     return this.request<UserProfileSummary>(`/contexts/${encodeURIComponent(contextId)}/activate`, {
       method: "POST",
     });
+  }
+
+  private buildQuery(params: Record<string, string | number | undefined>): string {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && String(v).length > 0) {
+        qs.set(k, String(v));
+      }
+    }
+    const encoded = qs.toString();
+    return encoded ? `?${encoded}` : "";
+  }
+
+  getSubjects(query: Partial<ListSubjectsQuery> = {}): Promise<SubjectSummary[]> {
+    return this.request<SubjectSummary[]>(
+      `/subjects${this.buildQuery({ contextType: query.contextType, lang: query.lang })}`
+    );
+  }
+
+  getCourses(query: Partial<ListCoursesQuery> = {}): Promise<CursorPage<CourseSummary>> {
+    return this.request<CursorPage<CourseSummary>>(
+      `/courses${this.buildQuery({
+        subjectSlug: query.subjectSlug,
+        contextType: query.contextType,
+        modality: query.modality,
+        q: query.q,
+        lang: query.lang,
+        cursor: query.cursor,
+        limit: query.limit,
+      })}`
+    );
+  }
+
+  getCourseDetail(slugOrId: string, lang?: LanguageCode): Promise<CourseDetailResponse> {
+    return this.request<CourseDetailResponse>(
+      `/courses/${encodeURIComponent(slugOrId)}${this.buildQuery({ lang })}`
+    );
+  }
+
+  enrollInCourse(courseId: string): Promise<EnrollmentResponse> {
+    return this.request<EnrollmentResponse>(`/courses/${encodeURIComponent(courseId)}/enroll`, {
+      method: "POST",
+    });
+  }
+
+  searchCatalog(query: UnifiedSearchQuery): Promise<UnifiedSearchResponse> {
+    return this.request<UnifiedSearchResponse>(
+      `/search${this.buildQuery({
+        q: query.q,
+        contextType: query.contextType,
+        modality: query.modality,
+        lang: query.lang,
+        limit: query.limit,
+      })}`
+    );
+  }
+
+  getHomeRecommendations(lang?: LanguageCode): Promise<HomeRecommendationsResponse> {
+    return this.request<HomeRecommendationsResponse>(
+      `/recommendations/home${this.buildQuery({ lang })}`
+    );
   }
 }

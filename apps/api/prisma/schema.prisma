@@ -44,17 +44,51 @@ enum RetrievalSourceType {
   GLOSSARY
 }
 
+enum LearningModality {
+  TEXT_INTERACTIVE
+  THREE_D
+  MARKERLESS_AR
+  SIMULATION
+  AI_GUIDED
+}
+
+enum DifficultyLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum SubscriptionTier {
+  FREE
+  PLUS
+  PRO
+}
+
+enum ContentStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
 model User {
-  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email           String?      @unique
-  phoneE164       String?      @unique @map("phone_e164")
-  passwordHash    String?      @map("password_hash")
-  role            UserRole     @default(LEARNER)
-  status          UserStatus   @default(ACTIVE)
-  dateOfBirthYear Int?         @map("date_of_birth_year")
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email           String?    @unique
+  phoneE164       String?    @unique @map("phone_e164")
+  passwordHash    String?    @map("password_hash")
+  role            UserRole   @default(LEARNER)
+  status          UserStatus @default(ACTIVE)
+  dateOfBirthYear Int?       @map("date_of_birth_year")
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz(6)
 
   learnerProfiles LearnerProfile[]
   consents        UserConsent[]
@@ -73,9 +107,11 @@ model LearnerProfile {
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  contexts      LearningContext[] @relation("ProfileContexts")
-  activeContext LearningContext?  @relation("ActiveLearningContext", fields: [activeContextId], references: [id], onDelete: SetNull)
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contexts       LearningContext[]  @relation("ProfileContexts")
+  activeContext  LearningContext?   @relation("ActiveLearningContext", fields: [activeContextId], references: [id], onDelete: SetNull)
+  enrollments    Enrollment[]
+  lessonProgress LearningProgress[]
 
   @@index([userId])
   @@map("LearnerProfiles")
@@ -97,6 +133,7 @@ model LearningContext {
 
   learnerProfile    LearnerProfile   @relation("ProfileContexts", fields: [learnerProfileId], references: [id], onDelete: Cascade)
   activeForProfiles LearnerProfile[] @relation("ActiveLearningContext")
+  enrollments       Enrollment[]
 
   @@unique([learnerProfileId, contextType, label])
   @@index([learnerProfileId])
@@ -121,18 +158,170 @@ model UserConsent {
 }
 
 model AIRetrievalChunk {
-  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  sourceType      RetrievalSourceType    @map("source_type")
-  sourceId        String                 @map("source_id") @db.Uuid
-  contextType     LearningContextType?   @map("context_type")
-  language        String                 @default("en")
-  approvedVersion Int                    @map("approved_version")
-  chunkText       String                 @map("chunk_text")
-  metadataJson    Json?                  @map("metadata_json")
+  id              String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sourceType      RetrievalSourceType       @map("source_type")
+  sourceId        String                    @map("source_id") @db.Uuid
+  contextType     LearningContextType?      @map("context_type")
+  language        String                    @default("en")
+  approvedVersion Int                       @map("approved_version")
+  chunkText       String                    @map("chunk_text")
+  metadataJson    Json?                     @map("metadata_json")
   embedding       Unsupported("vector(1536)")
-  isActive        Boolean                @default(true) @map("is_active")
-  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  isActive        Boolean                   @default(true) @map("is_active")
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([language, contextType, isActive])
   @@map("AIRetrievalChunks")
+}
+
+model Subject {
+  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug              String                @unique
+  titleI18n         Json                  @map("title_i18n")
+  descriptionI18n   Json                  @map("description_i18n")
+  iconKey           String                @map("icon_key")
+  colorHex          String                @map("color_hex")
+  supportedContexts LearningContextType[] @map("supported_contexts")
+  sortOrder         Int                   @default(0) @map("sort_order")
+  isActive          Boolean               @default(true) @map("is_active")
+
+  courses Course[]
+
+  @@index([isActive, sortOrder])
+  @@map("Subjects")
+}
+
+model Curriculum {
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String              @unique
+  nameI18n    Json                @map("name_i18n")
+  contextType LearningContextType @map("context_type")
+  regionCode  String              @default("IN") @map("region_code")
+  authority   String
+  isActive    Boolean             @default(true) @map("is_active")
+
+  mappings CurriculumMapping[]
+
+  @@index([contextType, isActive])
+  @@map("Curricula")
+}
+
+model Course {
+  id           String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subjectId    String              @map("subject_id") @db.Uuid
+  slug         String              @unique
+  titleI18n    Json                @map("title_i18n")
+  summaryI18n  Json                @map("summary_i18n")
+  contextType  LearningContextType @map("context_type")
+  difficulty   DifficultyLevel     @default(BEGINNER)
+  requiredTier SubscriptionTier    @default(FREE) @map("required_tier")
+  status       ContentStatus       @default(DRAFT)
+  version      Int                 @default(1)
+  publishedAt  DateTime?           @map("published_at") @db.Timestamptz(6)
+  thumbnailKey String?             @map("thumbnail_key")
+
+  subject     Subject             @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  chapters    Chapter[]
+  mappings    CurriculumMapping[]
+  enrollments Enrollment[]
+
+  @@index([contextType, subjectId, status])
+  @@map("Courses")
+}
+
+model Chapter {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  courseId         String        @map("course_id") @db.Uuid
+  slug             String
+  titleI18n        Json          @map("title_i18n")
+  sortOrder        Int           @map("sort_order")
+  estimatedMinutes Int           @default(15) @map("estimated_minutes")
+  status           ContentStatus @default(PUBLISHED)
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@unique([courseId, slug])
+  @@index([courseId, sortOrder])
+  @@map("Chapters")
+}
+
+model Lesson {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chapterId          String           @map("chapter_id") @db.Uuid
+  slug               String
+  titleI18n          Json             @map("title_i18n")
+  summaryI18n        Json             @map("summary_i18n")
+  primaryModality    LearningModality @map("primary_modality")
+  estimatedMinutes   Int              @default(10) @map("estimated_minutes")
+  supports3d         Boolean          @default(false) @map("supports_3d")
+  supportsAr         Boolean          @default(false) @map("supports_ar")
+  supportsSimulation Boolean          @default(false) @map("supports_simulation")
+  experienceSlug     String?          @map("experience_slug")
+  simulationSlug     String?          @map("simulation_slug")
+  requiredTier       SubscriptionTier @default(FREE) @map("required_tier")
+  status             ContentStatus    @default(PUBLISHED)
+  sortOrder          Int              @map("sort_order")
+  version            Int              @default(1)
+
+  chapter        Chapter             @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  mappings       CurriculumMapping[]
+  lessonProgress LearningProgress[]
+
+  @@unique([chapterId, slug])
+  @@index([chapterId, sortOrder])
+  @@map("Lessons")
+}
+
+model CurriculumMapping {
+  id                   String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  curriculumId         String  @map("curriculum_id") @db.Uuid
+  courseId             String? @map("course_id") @db.Uuid
+  lessonId             String? @map("lesson_id") @db.Uuid
+  externalStandardCode String? @map("external_standard_code")
+  notes                String?
+
+  curriculum Curriculum @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  course     Course?    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson     Lesson?    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([curriculumId, courseId])
+  @@unique([curriculumId, lessonId])
+  @@map("CurriculumMappings")
+}
+
+model Enrollment {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  learnerProfileId String   @map("learner_profile_id") @db.Uuid
+  courseId         String   @map("course_id") @db.Uuid
+  contextId        String?  @map("context_id") @db.Uuid
+  enrolledAt       DateTime @default(now()) @map("enrolled_at") @db.Timestamptz(6)
+  lastAccessedAt   DateTime @default(now()) @map("last_accessed_at") @db.Timestamptz(6)
+
+  learnerProfile LearnerProfile   @relation(fields: [learnerProfileId], references: [id], onDelete: Cascade)
+  course         Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  context        LearningContext? @relation(fields: [contextId], references: [id], onDelete: SetNull)
+
+  @@unique([learnerProfileId, courseId])
+  @@index([learnerProfileId, lastAccessedAt])
+  @@map("Enrollments")
+}
+
+model LearningProgress {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  learnerProfileId  String         @map("learner_profile_id") @db.Uuid
+  lessonId          String         @map("lesson_id") @db.Uuid
+  status            ProgressStatus @default(NOT_STARTED)
+  percentComplete   Float          @default(0) @map("percent_complete")
+  timeSpentSeconds  Int            @default(0) @map("time_spent_seconds")
+  lastPositionState Json?          @map("last_position_state")
+  completedAt       DateTime?      @map("completed_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  learnerProfile LearnerProfile @relation(fields: [learnerProfileId], references: [id], onDelete: Cascade)
+  lesson         Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerProfileId, lessonId])
+  @@index([learnerProfileId, updatedAt])
+  @@map("LearningProgress")
 }
