@@ -134,6 +134,7 @@ model User {
 
   learnerProfiles LearnerProfile[]
   consents        UserConsent[]
+  contentReviews  ContentReview[]
 
   @@map("Users")
 }
@@ -669,4 +670,37 @@ model SimulationSession {
 
   @@index([learnerProfileId, createdAt])
   @@map("SimulationSessions")
+}
+
+enum StudioEntityType {
+  LESSON
+  EXPERIENCE
+  SIMULATION
+}
+
+enum ReviewDecision {
+  SUBMITTED
+  APPROVED
+  CHANGES_REQUESTED
+  PUBLISHED
+}
+
+model ContentReview {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entityType     StudioEntityType @map("entity_type")
+  entityId       String           @map("entity_id")
+  entitySlug     String           @map("entity_slug")
+  reviewerUserId String           @map("reviewer_user_id") @db.Uuid
+  reviewerRole   UserRole         @map("reviewer_role")
+  decision       ReviewDecision
+  comment        String?
+  versionNumber  Int              @default(1) @map("version_number")
+  ragReindexed   Boolean          @default(false) @map("rag_reindexed")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  reviewer User @relation(fields: [reviewerUserId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([decision, createdAt])
+  @@map("ContentReviews")
 }

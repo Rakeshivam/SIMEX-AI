@@ -712,3 +712,63 @@ export interface SimulationSessionView {
   warning: string | null;
   createdAt: string;
 }
+
+export type StudioEntityType = "LESSON" | "EXPERIENCE" | "SIMULATION";
+export type ReviewDecision = "SUBMITTED" | "APPROVED" | "CHANGES_REQUESTED" | "PUBLISHED";
+
+export interface StudioDashboardSummary {
+  publishedLessons: number;
+  publishedExperiences: number;
+  publishedSimulations: number;
+  publishedAssessments: number;
+  activeRagChunks: number;
+  pendingReviewItems: number;
+}
+
+export interface StudioLessonRow {
+  id: string;
+  slug: string;
+  titleI18n: I18nText;
+  summaryI18n: I18nText;
+  status: ContentStatus;
+  experienceSlug: string | null;
+  primaryModality: LearningModality;
+}
+
+export interface StudioExperienceRow {
+  id: string;
+  slug: string;
+  titleI18n: I18nText;
+  status: ContentStatus;
+  currentVersion: number;
+  components: Array<{
+    componentId: string;
+    meshName: string;
+    layerId: string;
+    titleI18n: I18nText;
+    summaryI18n: I18nText;
+  }>;
+}
+
+export interface StudioReviewRecord {
+  id: string;
+  entityType: StudioEntityType;
+  entityId: string;
+  entitySlug: string;
+  reviewerRole: UserRole;
+  decision: ReviewDecision;
+  comment: string | null;
+  versionNumber: number;
+  ragReindexed: boolean;
+  createdAt: string;
+}
+
+export interface StudioPublishResult {
+  entityType: StudioEntityType;
+  entityId: string;
+  entitySlug: string;
+  status: ContentStatus;
+  versionNumber: number;
+  ragReindexed: boolean;
+  reviewId: string;
+}

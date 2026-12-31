@@ -8,7 +8,11 @@ import { useState } from "react";
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000/v1";
 const CMS_ROLES = new Set(["AUTHOR", "REVIEWER", "ADMIN"]);
 
-export function StudioAuthBar() {
+export interface StudioAuthBarProps {
+  onAuthenticated?: (payload: { token: string; profile: UserProfileSummary }) => void;
+}
+
+export function StudioAuthBar({ onAuthenticated }: StudioAuthBarProps = {}) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [profile, setProfile] = useState<UserProfileSummary | null>(null);
@@ -20,6 +24,7 @@ export function StudioAuthBar() {
       const client = new SimexApiClient({ baseUrl: API_BASE });
       const res = await client.login({ identifier: identifier.trim(), password });
       setProfile(res.profile);
+      onAuthenticated?.({ token: res.tokens.accessToken, profile: res.profile });
     } catch (err) {
       setError(err instanceof SimexApiError ? `${err.code}: ${err.message}` : "Sign in failed.");
     }

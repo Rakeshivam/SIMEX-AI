@@ -1,6 +1,6 @@
 import { WAVE_1_HEART_MANIFEST_SAMPLE } from "@simex/content-schema";
 import { SIMEX_BRAND, SIMEX_COLORS_DARK } from "@simex/ui";
-import { StudioAuthBar } from "./StudioAuthBar";
+import { StudioWorkspace } from "./StudioWorkspace";
 
 const STUDIO_ROLES = ["AUTHOR", "REVIEWER", "SME", "ADMIN"] as const;
 
@@ -66,7 +66,9 @@ export function StudioShell() {
         </p>
       </section>
 
-      <StudioAuthBar />
+      <div style={{ marginTop: 20 }}>
+        <StudioWorkspace />
+      </div>
     </main>
   );
 }

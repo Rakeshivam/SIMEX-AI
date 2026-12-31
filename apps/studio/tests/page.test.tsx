@@ -11,5 +11,9 @@ describe("@simex/studio", () => {
     expect(html).toContain("Human Heart");
     expect(html).toContain("CBSE_CLASS_10");
     expect(html).toContain("Studio Staff Session Check");
+    expect(html).toContain("Overview KPIs");
+    expect(html).toContain("EN / HI Lesson Editor");
+    expect(html).toContain("3D Component Binder");
+    expect(html).toContain("SME Review &amp; Publish");
   });
 });

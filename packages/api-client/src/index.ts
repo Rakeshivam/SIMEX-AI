@@ -29,6 +29,11 @@ import type {
   ProgressOverviewResponse,
   SimulationSessionView,
   SimulationSummaryView,
+  StudioDashboardSummary,
+  StudioExperienceRow,
+  StudioLessonRow,
+  StudioPublishResult,
+  StudioReviewRecord,
   SubjectSummary,
   SubmitAssessmentResult,
   UnifiedSearchResponse,
@@ -55,6 +60,10 @@ import type {
   RunSimulationSessionInput,
   SaveLessonProgressInput,
   SendAiMessageInput,
+  StudioBindComponentsInput,
+  StudioPublishInput,
+  StudioReviewDecisionInput,
+  StudioUpdateLessonTranslationInput,
   SubmitAssessmentAttemptInput,
   UnifiedSearchQuery,
   UpdateLearningContextInput,
@@ -552,5 +561,61 @@ export class SimexApiClient {
 
   getMySimulationSessions(): Promise<SimulationSessionView[]> {
     return this.request<SimulationSessionView[]>("/simulations/sessions/me");
+  }
+
+  getStudioDashboard(): Promise<StudioDashboardSummary> {
+    return this.request<StudioDashboardSummary>("/studio/dashboard");
+  }
+
+  listStudioLessons(): Promise<StudioLessonRow[]> {
+    return this.request<StudioLessonRow[]>("/studio/lessons");
+  }
+
+  listStudioExperiences(): Promise<StudioExperienceRow[]> {
+    return this.request<StudioExperienceRow[]>("/studio/experiences");
+  }
+
+  updateStudioLessonTranslation(
+    lessonId: string,
+    input: StudioUpdateLessonTranslationInput
+  ): Promise<StudioLessonRow> {
+    return this.request<StudioLessonRow>(
+      `/studio/lessons/${encodeURIComponent(lessonId)}/translation`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(input),
+      }
+    );
+  }
+
+  bindStudioExperienceComponents(
+    experienceId: string,
+    input: StudioBindComponentsInput
+  ): Promise<StudioExperienceRow> {
+    return this.request<StudioExperienceRow>(
+      `/studio/experiences/${encodeURIComponent(experienceId)}/components`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(input),
+      }
+    );
+  }
+
+  submitStudioReview(input: StudioReviewDecisionInput): Promise<StudioReviewRecord> {
+    return this.request<StudioReviewRecord>("/studio/reviews", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  publishStudioContent(input: StudioPublishInput): Promise<StudioPublishResult> {
+    return this.request<StudioPublishResult>("/studio/publish", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  listStudioReviews(): Promise<StudioReviewRecord[]> {
+    return this.request<StudioReviewRecord[]>("/studio/reviews");
   }
 }

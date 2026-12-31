@@ -335,6 +335,45 @@ export const runSimulationSessionSchema = z.object({
   inputs: z.record(z.string(), z.number().finite()),
 });
 
+export const studioUpdateLessonTranslationSchema = z.object({
+  titleI18n: i18nTextSchema,
+  summaryI18n: i18nTextSchema,
+  submitForReview: z.boolean().default(false),
+});
+
+export const studioBindComponentsSchema = z.object({
+  components: z
+    .array(
+      z.object({
+        componentId: z.string().regex(/^[a-z0-9_]+$/),
+        meshName: z.string().trim().min(1),
+        layerId: z.string().trim().min(1),
+        titleI18n: i18nTextSchema,
+        summaryI18n: i18nTextSchema,
+      })
+    )
+    .min(1)
+    .max(40),
+});
+
+export const studioReviewDecisionSchema = z.object({
+  entityType: z.enum(["LESSON", "EXPERIENCE", "SIMULATION"]),
+  entityId: uuidSchema,
+  decision: z.enum(["APPROVED", "CHANGES_REQUESTED"]),
+  comment: z.string().trim().max(500).optional(),
+});
+
+export const studioPublishSchema = z.object({
+  entityType: z.enum(["LESSON", "EXPERIENCE", "SIMULATION"]),
+  entityId: uuidSchema,
+  comment: z.string().trim().max(500).optional(),
+  overrideGate: z.boolean().default(false),
+});
+
+export type StudioUpdateLessonTranslationInput = z.infer<typeof studioUpdateLessonTranslationSchema>;
+export type StudioBindComponentsInput = z.infer<typeof studioBindComponentsSchema>;
+export type StudioReviewDecisionInput = z.infer<typeof studioReviewDecisionSchema>;
+export type StudioPublishInput = z.infer<typeof studioPublishSchema>;
 export type ListSimulationsQuery = z.infer<typeof listSimulationsQuerySchema>;
 export type RunSimulationSessionInput = z.infer<typeof runSimulationSessionSchema>;
 export type CreateArSessionInput = z.infer<typeof createArSessionSchema>;
