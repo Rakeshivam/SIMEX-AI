@@ -158,6 +158,7 @@ model LearnerProfile {
   assessmentAttempts AssessmentAttempt[]
   masteryRecords     MasteryRecord[]
   arSessions         ArSession[]
+  simulationSessions SimulationSession[]
 
   @@index([userId])
   @@map("LearnerProfiles")
@@ -623,4 +624,49 @@ model ArSession {
   @@index([learnerProfileId, startedAt])
   @@index([experienceSlug, outcome])
   @@map("ArSessions")
+}
+
+enum SimulationDomain {
+  PHYSICS
+  CHEMISTRY
+  ENGINEERING
+}
+
+model Simulation {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                  String                @unique
+  version               Int                   @default(1)
+  domain                SimulationDomain
+  subjectSlug           String                @map("subject_slug")
+  recommendedContexts   LearningContextType[] @map("recommended_contexts")
+  titleI18n             Json                  @map("title_i18n")
+  descriptionI18n       Json                  @map("description_i18n")
+  formulaDisplay        String                @map("formula_display")
+  safetyNoteI18n        Json                  @map("safety_note_i18n")
+  observationPromptI18n Json                  @map("observation_prompt_i18n")
+  inputsJson            Json                  @map("inputs_json")
+  outputsJson           Json                  @map("outputs_json")
+  status                ContentStatus         @default(PUBLISHED)
+  updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions SimulationSession[]
+
+  @@index([domain, status])
+  @@map("Simulations")
+}
+
+model SimulationSession {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId        String   @map("simulation_id") @db.Uuid
+  learnerProfileId    String   @map("learner_profile_id") @db.Uuid
+  inputsJson          Json     @map("inputs_json")
+  computedOutputsJson Json     @map("computed_outputs_json")
+  warningMessage      String?  @map("warning_message")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  simulation     Simulation     @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  learnerProfile LearnerProfile @relation(fields: [learnerProfileId], references: [id], onDelete: Cascade)
+
+  @@index([learnerProfileId, createdAt])
+  @@map("SimulationSessions")
 }

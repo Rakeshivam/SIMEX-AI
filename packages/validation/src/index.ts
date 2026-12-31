@@ -325,6 +325,18 @@ export const completeArSessionSchema = z.object({
   trackingFailureReasons: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
 });
 
+export const listSimulationsQuerySchema = z.object({
+  domain: z.enum(["PHYSICS", "CHEMISTRY", "ENGINEERING"]).optional(),
+  contextType: learningContextTypeSchema.optional(),
+  lang: languageCodeSchema.optional(),
+});
+
+export const runSimulationSessionSchema = z.object({
+  inputs: z.record(z.string(), z.number().finite()),
+});
+
+export type ListSimulationsQuery = z.infer<typeof listSimulationsQuerySchema>;
+export type RunSimulationSessionInput = z.infer<typeof runSimulationSessionSchema>;
 export type CreateArSessionInput = z.infer<typeof createArSessionSchema>;
 export type CompleteArSessionInput = z.infer<typeof completeArSessionSchema>;
 export type ListAssessmentsQuery = z.infer<typeof listAssessmentsQuerySchema>;

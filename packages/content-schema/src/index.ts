@@ -7,6 +7,7 @@ import {
   simulationDomainSchema,
 } from "@simex/validation";
 import { z } from "zod";
+export * from "./simulations";
 
 export const vec3Schema = z.tuple([z.number(), z.number(), z.number()]);
 

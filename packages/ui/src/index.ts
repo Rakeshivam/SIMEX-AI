@@ -496,3 +496,41 @@ export const SIMEX_SPRINT7_8_COPY: Record<
     webHandoffBody: "समर्थित मोबाइल फ़ोन पर यह पाठ खोलकर इस वैज्ञानिक मॉडल को अपने कमरे में रखकर समझें।",
   },
 };
+
+export const SIMEX_SPRINT9_COPY: Record<
+  LanguageCode,
+  {
+    labsTitle: string;
+    labsSubtitle: string;
+    deterministicBadge: string;
+    saveAndAskAiButton: string;
+    saveRunButton: string;
+    resetSlidersButton: string;
+    observationTitle: string;
+    safetyTitle: string;
+    savedSessionsTitle: string;
+  }
+> = {
+  en: {
+    labsTitle: "Deterministic Virtual Labs",
+    labsSubtitle: "Run validated Physics, Optics, Chemistry & Engineering simulations — AI explains outputs, never invents them.",
+    deterministicBadge: "Authoritative Formula Engine · Server Verified",
+    saveAndAskAiButton: "Save Run & Ask AI Tutor",
+    saveRunButton: "Save Lab Run",
+    resetSlidersButton: "Reset Defaults",
+    observationTitle: "Observation Prompt",
+    safetyTitle: "Physical Lab Safety Note",
+    savedSessionsTitle: "Saved Lab Readings",
+  },
+  hi: {
+    labsTitle: "निर्धारित वर्चुअल प्रयोगशालाएं",
+    labsSubtitle: "भौतिकी, प्रकाशिकी, रसायन और अभियांत्रिकी के सटीक प्रयोग करें — ट्यूटर केवल प्रमाणित परिणाम समझाता है।",
+    deterministicBadge: "प्रमाणित वैज्ञानिक सूत्र इंजन",
+    saveAndAskAiButton: "माप सहेजें और ट्यूटर से पूछें",
+    saveRunButton: "प्रयोग माप सहेजें",
+    resetSlidersButton: "मान रीसेट करें",
+    observationTitle: "अवलोकन प्रश्न",
+    safetyTitle: "प्रयोगशाला सुरक्षा निर्देश",
+    savedSessionsTitle: "सहेजे गए प्रयोग माप",
+  },
+};

@@ -9,6 +9,7 @@ import {
   SIMEX_SPRINT5_COPY,
   SIMEX_SPRINT6_COPY,
   SIMEX_SPRINT7_8_COPY,
+  SIMEX_SPRINT9_COPY,
   formatContextBadgeLabel,
   getThemeTokens,
   resolveWaveStatus,
@@ -44,5 +45,7 @@ describe("@simex/ui", () => {
     expect(/[A-Za-z]/.test(SIMEX_SPRINT7_8_COPY.hi.viewInArButton)).toBe(false);
     expect(/[A-Za-z]/.test(SIMEX_SPRINT7_8_COPY.hi.arPrivacyBadge)).toBe(false);
     expect(/[A-Za-z]/.test(SIMEX_SPRINT7_8_COPY.hi.unsupportedTitle)).toBe(false);
+    expect(/[A-Za-z]/.test(SIMEX_SPRINT9_COPY.hi.labsTitle)).toBe(false);
+    expect(/[A-Za-z]/.test(SIMEX_SPRINT9_COPY.hi.saveRunButton)).toBe(false);
   });
 });

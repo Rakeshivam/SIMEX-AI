@@ -35,6 +35,7 @@ import { normalizeLearnerIdentifier } from "@simex/validation";
 import { AiTutorPanel } from "./AiTutorPanel";
 import { ProgressMasteryView } from "./ProgressMasteryView";
 import { SimexExperienceArtwork, SimexIcon, SimexLogoMark } from "./SimexBrandVisuals";
+import { VirtualLabsWorkspace } from "./VirtualLabsWorkspace";
 
 const ExperiencePlayer3D = dynamic(
   () => import("./ExperiencePlayer3D").then((m) => m.ExperiencePlayer3D),
@@ -1406,33 +1407,14 @@ export function SimexAppShell({ initialLanguage = "en" }: { initialLanguage?: La
             />
           )}
 
-          {/* VIEW 4: VIRTUAL LABS SHELL */}
+          {/* VIEW 4: SPRINT 9 DETERMINISTIC VIRTUAL LABS */}
           {activeNav === "labs" && (
-            <div className="simex-card" style={{ padding: 24, display: "grid", gap: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <SimexIcon name="labs" size={24} color={SIMEX_COLORS_LIGHT.brandPrimary} />
-                <h2 style={{ margin: 0, fontFamily: "var(--font-display)" }}>{copy4.navLabs}</h2>
-              </div>
-              <p style={{ margin: 0, color: SIMEX_COLORS_LIGHT.textSecondary, lineHeight: 1.55 }}>
-                Deterministic scientific simulation modules (Ohm's Law DC Lab, Projectile Kinematics, Ray Optics, Gear Torque) are built on strict reproducible formulas in Sprint 9. You can preview deterministic parameter checks inside the 3D Experience Player's <strong>{copy4.tabExperiment}</strong> tab right now.
-              </p>
-              <button
-                type="button"
-                onClick={() => void openLessonOrExperience("human-heart-chambers", "electric-motor-cutaway")}
-                style={{
-                  justifySelf: "start",
-                  padding: "10px 16px",
-                  borderRadius: 10,
-                  border: "none",
-                  background: SIMEX_COLORS_LIGHT.brandPrimary,
-                  color: "#FFFFFF",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                Open Electric Motor 3D + Lab Preview
-              </button>
-            </div>
+            <VirtualLabsWorkspace
+              client={client}
+              language={language}
+              isAuthenticated={Boolean(accessToken)}
+              onRequestAuth={() => setAuthModalOpen(true)}
+            />
           )}
 
           {/* VIEW 5: SPRINT 5 GROUNDED AI TUTOR (SSE + pgvector RAG + Local Mock Gateway) */}

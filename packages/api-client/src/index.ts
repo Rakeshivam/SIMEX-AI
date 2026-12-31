@@ -27,6 +27,8 @@ import type {
   LessonProgressResponse,
   OtpRequestResponse,
   ProgressOverviewResponse,
+  SimulationSessionView,
+  SimulationSummaryView,
   SubjectSummary,
   SubmitAssessmentResult,
   UnifiedSearchResponse,
@@ -44,11 +46,13 @@ import type {
   ListAssessmentsQuery,
   ListCoursesQuery,
   ListExperiencesQuery,
+  ListSimulationsQuery,
   ListSubjectsQuery,
   LoginRequestInput,
   OtpRequestInput,
   OtpVerifyInput,
   RegisterRequestInput,
+  RunSimulationSessionInput,
   SaveLessonProgressInput,
   SendAiMessageInput,
   SubmitAssessmentAttemptInput,
@@ -524,5 +528,29 @@ export class SimexApiClient {
 
   getMyArSessions(): Promise<ArSessionView[]> {
     return this.request<ArSessionView[]>("/ar-sessions/me");
+  }
+
+  listSimulations(query: Partial<ListSimulationsQuery> = {}): Promise<SimulationSummaryView[]> {
+    return this.request<SimulationSummaryView[]>(
+      `/simulations${this.buildQuery({
+        domain: query.domain,
+        contextType: query.contextType,
+        lang: query.lang,
+      })}`
+    );
+  }
+
+  runSimulationSession(slug: string, input: RunSimulationSessionInput): Promise<SimulationSessionView> {
+    return this.request<SimulationSessionView>(
+      `/simulations/${encodeURIComponent(slug)}/sessions`,
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+      }
+    );
+  }
+
+  getMySimulationSessions(): Promise<SimulationSessionView[]> {
+    return this.request<SimulationSessionView[]>("/simulations/sessions/me");
   }
 }

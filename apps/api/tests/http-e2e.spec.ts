@@ -8,6 +8,7 @@ import { PrismaService } from "../src/infrastructure/prisma.service";
 import { RedisService } from "../src/infrastructure/redis.service";
 import { WAVE_1_EXPERIENCES_SEED } from "../src/modules/experiences/wave1-experiences-seed";
 import { WAVE_1_ASSESSMENTS_SEED } from "../src/modules/assessments/wave1-assessments-seed";
+import { WAVE_1_SIMULATION_BLUEPRINTS } from "@simex/content-schema";
 
 function createInMemoryStores() {
   const users: Array<Record<string, unknown>> = [];
@@ -21,7 +22,25 @@ function createInMemoryStores() {
   const assessmentAttempts: Array<Record<string, unknown>> = [];
   const masteryRecords = new Map<string, Record<string, unknown>>();
   const arSessionRows = new Map<string, Record<string, unknown>>();
+  const simulationSessionRows: Array<Record<string, unknown>> = [];
   const kv = new Map<string, string>();
+
+  const seedSimulations = WAVE_1_SIMULATION_BLUEPRINTS.map((sim, idx) => ({
+    id: `d1000000-0000-4000-8000-00000000000${idx + 1}`,
+    slug: sim.slug,
+    version: sim.version,
+    domain: sim.domain,
+    subjectSlug: sim.subjectSlug,
+    recommendedContexts: sim.recommendedContexts,
+    titleI18n: sim.titleI18n,
+    descriptionI18n: sim.descriptionI18n,
+    formulaDisplay: sim.formulaDisplay,
+    safetyNoteI18n: sim.safetyNoteI18n,
+    observationPromptI18n: sim.observationPromptI18n,
+    inputsJson: sim.inputs,
+    outputsJson: sim.outputs,
+    status: "PUBLISHED",
+  }));
 
   const seedAssessments = WAVE_1_ASSESSMENTS_SEED.map((a, idx) => {
     const id = `b1000000-0000-4000-8000-00000000000${idx + 1}`;
@@ -669,6 +688,34 @@ function createInMemoryStores() {
       findMany: async ({ where }: { where: { learnerProfileId: string } }) =>
         Array.from(arSessionRows.values()).filter((r) => r.learnerProfileId === where.learnerProfileId),
     },
+    simulation: {
+      findMany: async ({ where }: { where: Record<string, unknown> }) => {
+        const ctxHas = (where.recommendedContexts as { has?: string } | undefined)?.has;
+        return seedSimulations.filter(
+          (s) =>
+            (!where.domain || s.domain === where.domain) &&
+            (!ctxHas || s.recommendedContexts.includes(ctxHas as "SCHOOL" | "COLLEGE" | "PROFESSIONAL"))
+        );
+      },
+      findFirst: async ({ where }: { where: { slug?: string } }) =>
+        seedSimulations.find((s) => !where.slug || s.slug === where.slug) ?? null,
+    },
+    simulationSession: {
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        const row = { id: randomUUID(), createdAt: new Date(), ...data };
+        simulationSessionRows.push(row);
+        return row;
+      },
+      findMany: async ({ where }: { where: { learnerProfileId: string } }) =>
+        simulationSessionRows
+          .filter((r) => r.learnerProfileId === where.learnerProfileId)
+          .map((r) => ({
+            ...r,
+            simulation: {
+              slug: seedSimulations.find((s) => s.id === r.simulationId)?.slug ?? "dc-ohms-law-lab",
+            },
+          })),
+    },
   };
 
   const redisClient = {
@@ -1193,5 +1240,39 @@ describe("Sprint 2 HTTP End-to-End Pipeline (CORS + Auth + Context Switcher)", (
     expect(arListRes.status).toBe(200);
     const arList = (await arListRes.json()) as Array<{ id: string }>;
     expect(arList.some((s) => s.id === arCreated.id)).toBe(true);
-  });
+
+    // 10. Sprint 9 Deterministic Virtual Labs (server-side formula compute & clamping)
+    const simsRes = await fetch(`${baseUrl}/simulations?lang=hi`);
+    expect(simsRes.status).toBe(200);
+    const sims = (await simsRes.json()) as Array<{ slug: string; title: string }>;
+    expect(sims.length).toBe(5);
+    expect(sims.find((s) => s.slug === "dc-ohms-law-lab")?.title).toContain("ओम का नियम");
+
+    const simRunRes = await fetch(`${baseUrl}/simulations/dc-ohms-law-lab/sessions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${regBody.tokens.accessToken}`,
+      },
+      body: JSON.stringify({
+        inputs: { voltageV: 999, resistanceOhm: 6 },
+      }),
+    });
+    expect(simRunRes.status).toBe(201);
+    const simRun = (await simRunRes.json()) as {
+      validatedInputs: { voltageV: number };
+      computedOutputs: { currentA: number; powerW: number };
+      warning: string | null;
+    };
+    expect(simRun.validatedInputs.voltageV).toBe(24);
+    expect(simRun.computedOutputs.currentA).toBe(4);
+    expect(simRun.warning).toContain("2 A");
+
+    const simHistRes = await fetch(`${baseUrl}/simulations/sessions/me`, {
+      headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
+    });
+    expect(simHistRes.status).toBe(200);
+    const simHist = (await simHistRes.json()) as Array<{ simulationSlug: string }>;
+    expect(simHist[0]?.simulationSlug).toBe("dc-ohms-law-lab");
+  }, 20000);
 });

@@ -8,6 +8,7 @@ import { WAVE_1_EXPERIENCES_SEED } from "../src/modules/experiences/wave1-experi
 import { computeLocalEmbedding, toPgVectorLiteral } from "../src/modules/ai/embedding.util";
 import { WAVE_1_RAG_CHUNKS_SEED } from "../src/modules/ai/wave1-rag-seed";
 import { WAVE_1_ASSESSMENTS_SEED } from "../src/modules/assessments/wave1-assessments-seed";
+import { WAVE_1_SIMULATION_BLUEPRINTS } from "@simex/content-schema";
 
 const prisma = new PrismaClient();
 
@@ -372,6 +373,41 @@ export async function runWave1Seed(): Promise<void> {
         },
       });
     }
+  }
+
+  for (const sim of WAVE_1_SIMULATION_BLUEPRINTS) {
+    await prisma.simulation.upsert({
+      where: { slug: sim.slug },
+      update: {
+        version: sim.version,
+        domain: sim.domain,
+        subjectSlug: sim.subjectSlug,
+        recommendedContexts: sim.recommendedContexts,
+        titleI18n: sim.titleI18n as object,
+        descriptionI18n: sim.descriptionI18n as object,
+        formulaDisplay: sim.formulaDisplay,
+        safetyNoteI18n: sim.safetyNoteI18n as object,
+        observationPromptI18n: sim.observationPromptI18n as object,
+        inputsJson: sim.inputs as object,
+        outputsJson: sim.outputs as object,
+        status: "PUBLISHED",
+      },
+      create: {
+        slug: sim.slug,
+        version: sim.version,
+        domain: sim.domain,
+        subjectSlug: sim.subjectSlug,
+        recommendedContexts: sim.recommendedContexts,
+        titleI18n: sim.titleI18n as object,
+        descriptionI18n: sim.descriptionI18n as object,
+        formulaDisplay: sim.formulaDisplay,
+        safetyNoteI18n: sim.safetyNoteI18n as object,
+        observationPromptI18n: sim.observationPromptI18n as object,
+        inputsJson: sim.inputs as object,
+        outputsJson: sim.outputs as object,
+        status: "PUBLISHED",
+      },
+    });
   }
 }
 

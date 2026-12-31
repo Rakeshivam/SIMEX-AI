@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SimexApiClient } from "@simex/api-client";
 import { AiTutorPanel } from "../src/components/AiTutorPanel";
 import { ProgressMasteryView } from "../src/components/ProgressMasteryView";
+import { VirtualLabsWorkspace } from "../src/components/VirtualLabsWorkspace";
 import { WebShell } from "../src/components/WebShell";
 import { ExperiencePlayer3D } from "../src/components/ExperiencePlayer3D";
 import { WAVE_1_HEART_MANIFEST_SAMPLE } from "@simex/content-schema";
@@ -154,5 +155,30 @@ describe("@simex/web Figma W02/W03 & Sprint 4 3D Player", () => {
     expect(progressHtml).toContain("दक्षता और उपलब्धियाँ");
     const navHi = renderToStaticMarkup(<WebShell language="hi" />);
     expect(navHi).toContain("प्रगति और दक्षता");
+  });
+
+  it("renders Sprint 9 VirtualLabsWorkspace deterministically in English and Hindi", () => {
+    const client = new SimexApiClient({ baseUrl: "http://localhost:4000/v1" });
+    const enHtml = renderToStaticMarkup(
+      <VirtualLabsWorkspace
+        client={client}
+        language="en"
+        isAuthenticated={false}
+        onRequestAuth={() => undefined}
+      />
+    );
+    expect(enHtml).toContain("Deterministic Virtual Labs");
+    expect(enHtml).toContain("Ohm&#x27;s Law &amp; DC Power Lab");
+    expect(enHtml).toContain("Save Run &amp; Ask AI Tutor");
+
+    const hiHtml = renderToStaticMarkup(
+      <VirtualLabsWorkspace
+        client={client}
+        language="hi"
+        isAuthenticated={false}
+        onRequestAuth={() => undefined}
+      />
+    );
+    expect(hiHtml).toContain("निर्धारित वर्चुअल प्रयोगशालाएं");
   });
 });

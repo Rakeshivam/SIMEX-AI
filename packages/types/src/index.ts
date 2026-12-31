@@ -675,3 +675,40 @@ export interface ArSessionView {
   startedAt: string;
   endedAt: string | null;
 }
+
+export interface SimulationSummaryView {
+  id: string;
+  slug: string;
+  version: number;
+  domain: SimulationDomain;
+  subjectSlug: string;
+  recommendedContexts: LearningContextType[];
+  title: string;
+  description: string;
+  formulaDisplay: string;
+  safetyNote: string;
+  observationPrompt: string;
+  inputs: Array<{
+    key: string;
+    label: string;
+    unit: string;
+    min: number;
+    max: number;
+    step: number;
+    defaultValue: number;
+  }>;
+  outputs: Array<{
+    key: string;
+    label: string;
+    unit: string;
+  }>;
+}
+
+export interface SimulationSessionView {
+  id: string;
+  simulationSlug: string;
+  validatedInputs: Record<string, number>;
+  computedOutputs: Record<string, number | string>;
+  warning: string | null;
+  createdAt: string;
+}

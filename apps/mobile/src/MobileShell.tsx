@@ -23,6 +23,7 @@ import {
   SIMEX_SPRINT5_COPY,
   SIMEX_SPRINT6_COPY,
   SIMEX_SPRINT7_8_COPY,
+  SIMEX_SPRINT9_COPY,
   formatContextBadgeLabel,
 } from "@simex/ui";
 import { normalizeLearnerIdentifier } from "@simex/validation";
@@ -136,6 +137,11 @@ export function MobileShell() {
   const [arState, setArState] = useState<ArFlowState | null>(null);
   const [arSessionId, setArSessionId] = useState<string | null>(null);
 
+  // Sprint 9 Deterministic Virtual Lab Quick State (Ohm's Law)
+  const [labVoltage, setLabVoltage] = useState<number>(12);
+  const [labResistance, setLabResistance] = useState<number>(6);
+  const [labSavedText, setLabSavedText] = useState<string | null>(null);
+
   const client = useMemo(
     () =>
       createMobileApiClient(
@@ -151,6 +157,7 @@ export function MobileShell() {
   const sprint5Copy = SIMEX_SPRINT5_COPY[language];
   const sprint6Copy = SIMEX_SPRINT6_COPY[language];
   const arCopy = SIMEX_SPRINT7_8_COPY[language];
+  const labCopy = SIMEX_SPRINT9_COPY[language];
   const activeContextType: LearningContextType =
     profile?.activeContext?.contextType ?? DEFAULT_WAVE_1_CONTEXT;
   const presets = getWave1ContextPresets(language);
@@ -771,8 +778,49 @@ export function MobileShell() {
           <>
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>
-                {activeTab === "Labs" ? "SIMEX AI Virtual Labs" : sprint3Copy.exploreTitle}
+                {activeTab === "Labs" ? labCopy.labsTitle : sprint3Copy.exploreTitle}
               </Text>
+              {activeTab === "Labs" ? (
+                <View style={{ gap: 8 }}>
+                  <Text style={styles.cardBody}>
+                    V = {labVoltage} V · R = {labResistance} Ω → I = {(labVoltage / labResistance).toFixed(2)} A · P ={" "}
+                    {((labVoltage * labVoltage) / labResistance).toFixed(2)} W
+                  </Text>
+                  <View style={styles.chipRow}>
+                    <Pressable onPress={() => setLabVoltage((v) => Math.max(2, v - 2))} style={styles.presetBtn}>
+                      <Text style={styles.presetLabel}>-2V</Text>
+                    </Pressable>
+                    <Pressable onPress={() => setLabVoltage((v) => Math.min(24, v + 2))} style={styles.presetBtn}>
+                      <Text style={styles.presetLabel}>+2V</Text>
+                    </Pressable>
+                    <Pressable onPress={() => setLabResistance((r) => Math.max(2, r - 2))} style={styles.presetBtn}>
+                      <Text style={styles.presetLabel}>-2Ω</Text>
+                    </Pressable>
+                    <Pressable onPress={() => setLabResistance((r) => Math.min(30, r + 2))} style={styles.presetBtn}>
+                      <Text style={styles.presetLabel}>+2Ω</Text>
+                    </Pressable>
+                  </View>
+                  <Pressable
+                    onPress={() => {
+                      if (!profile) {
+                        setFeedback(sprint5Copy.signInPrompt);
+                        setActiveTab("Profile");
+                        return;
+                      }
+                      void client
+                        .runSimulationSession("dc-ohms-law-lab", {
+                          inputs: { voltageV: labVoltage, resistanceOhm: labResistance },
+                        })
+                        .then((s) => setLabSavedText(`Saved: I=${String(s.computedOutputs.currentA)}A`))
+                        .catch(() => setFeedback("Run Sprint 9 migration 0007 & seed on apps/api."));
+                    }}
+                    style={styles.primaryBtn}
+                  >
+                    <Text style={styles.primaryBtnText}>{labCopy.saveRunButton}</Text>
+                  </Pressable>
+                  {labSavedText ? <Text style={styles.cardMeta}>{labSavedText}</Text> : null}
+                </View>
+              ) : null}
               <TextInput
                 placeholder={sprint3Copy.searchPlaceholder}
                 value={searchQuery}
