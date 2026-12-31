@@ -8,6 +8,7 @@ import { WAVE_1_EXPERIENCES_SEED } from "../src/modules/experiences/wave1-experi
 import { computeLocalEmbedding, toPgVectorLiteral } from "../src/modules/ai/embedding.util";
 import { WAVE_1_RAG_CHUNKS_SEED } from "../src/modules/ai/wave1-rag-seed";
 import { WAVE_1_ASSESSMENTS_SEED } from "../src/modules/assessments/wave1-assessments-seed";
+import { WAVE_1_PLANS_SEED } from "../src/modules/billing/wave1-plans-seed";
 import { WAVE_1_SIMULATION_BLUEPRINTS } from "@simex/content-schema";
 
 const prisma = new PrismaClient();
@@ -406,6 +407,33 @@ export async function runWave1Seed(): Promise<void> {
         inputsJson: sim.inputs as object,
         outputsJson: sim.outputs as object,
         status: "PUBLISHED",
+      },
+    });
+  }
+
+  for (const plan of WAVE_1_PLANS_SEED) {
+    await prisma.plan.upsert({
+      where: { code: plan.code },
+      update: {
+        titleI18n: plan.titleI18n as object,
+        descriptionI18n: plan.descriptionI18n as object,
+        priceInrMonthly: plan.priceInrMonthly,
+        dailyAiQuota: plan.dailyAiQuota,
+        offlineDownloadLimit: plan.offlineDownloadLimit,
+        featuresI18n: plan.featuresI18n as object,
+        isActive: true,
+        sortOrder: plan.sortOrder,
+      },
+      create: {
+        code: plan.code,
+        titleI18n: plan.titleI18n as object,
+        descriptionI18n: plan.descriptionI18n as object,
+        priceInrMonthly: plan.priceInrMonthly,
+        dailyAiQuota: plan.dailyAiQuota,
+        offlineDownloadLimit: plan.offlineDownloadLimit,
+        featuresI18n: plan.featuresI18n as object,
+        isActive: true,
+        sortOrder: plan.sortOrder,
       },
     });
   }

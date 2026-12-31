@@ -8,6 +8,7 @@ import { PrismaService } from "../src/infrastructure/prisma.service";
 import { RedisService } from "../src/infrastructure/redis.service";
 import { WAVE_1_EXPERIENCES_SEED } from "../src/modules/experiences/wave1-experiences-seed";
 import { WAVE_1_ASSESSMENTS_SEED } from "../src/modules/assessments/wave1-assessments-seed";
+import { WAVE_1_PLANS_SEED } from "../src/modules/billing/wave1-plans-seed";
 import { WAVE_1_SIMULATION_BLUEPRINTS } from "@simex/content-schema";
 
 function createInMemoryStores() {
@@ -23,7 +24,15 @@ function createInMemoryStores() {
   const masteryRecords = new Map<string, Record<string, unknown>>();
   const arSessionRows = new Map<string, Record<string, unknown>>();
   const simulationSessionRows: Array<Record<string, unknown>> = [];
+  const subscriptions = new Map<string, Record<string, unknown>>();
+  const purchases: Array<Record<string, unknown>> = [];
   const kv = new Map<string, string>();
+
+  const seedPlans = WAVE_1_PLANS_SEED.map((p, idx) => ({
+    id: `e1000000-0000-4000-8000-00000000000${idx + 1}`,
+    ...p,
+    isActive: true,
+  }));
 
   const seedSimulations = WAVE_1_SIMULATION_BLUEPRINTS.map((sim, idx) => ({
     id: `d1000000-0000-4000-8000-00000000000${idx + 1}`,
@@ -883,6 +892,58 @@ function createInMemoryStores() {
             },
           })),
     },
+    plan: {
+      findMany: async () => seedPlans,
+      findUnique: async ({ where }: { where: { code?: string; id?: string } }) =>
+        seedPlans.find(
+          (p) => (where.code && p.code === where.code) || (where.id && p.id === where.id),
+        ) ?? null,
+    },
+    subscription: {
+      findUnique: async ({ where }: { where: { userId: string } }) => {
+        const sub = subscriptions.get(where.userId);
+        if (!sub) return null;
+        return { ...sub, plan: seedPlans.find((p) => p.id === sub.planId) };
+      },
+      upsert: async ({
+        where,
+        update,
+        create,
+      }: {
+        where: { userId: string };
+        update: Record<string, unknown>;
+        create: Record<string, unknown>;
+      }) => {
+        const existing = subscriptions.get(where.userId);
+        const next = existing
+          ? { ...existing, ...update, updatedAt: new Date() }
+          : { id: randomUUID(), updatedAt: new Date(), ...create };
+        subscriptions.set(where.userId, next);
+        return next;
+      },
+      update: async ({
+        where,
+        data,
+      }: {
+        where: { userId: string };
+        data: Record<string, unknown>;
+      }) => {
+        const existing = subscriptions.get(where.userId);
+        if (existing) Object.assign(existing, data, { updatedAt: new Date() });
+        return existing;
+      },
+    },
+    purchase: {
+      findUnique: async ({ where }: { where: { idempotencyKey: string } }) =>
+        purchases.find((p) => p.idempotencyKey === where.idempotencyKey) ?? null,
+      findMany: async ({ where }: { where: { userId: string } }) =>
+        purchases.filter((p) => p.userId === where.userId),
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        const row = { id: randomUUID(), createdAt: new Date(), ...data };
+        purchases.push(row);
+        return row;
+      },
+    },
   };
 
   const redisClient = {
@@ -1556,5 +1617,82 @@ describe("Sprint 2 HTTP End-to-End Pipeline (CORS + Auth + Context Switcher)", (
       headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
     });
     expect(studioDeniedRes.status).toBe(403);
+
+    // 12. Sprint 11 B2C Billing Plans, Idempotent Sandbox Purchase, Offline Manifest & Cancel
+    const plansRes = await fetch(`${baseUrl}/billing/plans?lang=hi`);
+    expect(plansRes.status).toBe(200);
+    const plans = (await plansRes.json()) as Array<{
+      code: string;
+      priceInrMonthly: number;
+    }>;
+    expect(plans.map((p) => p.priceInrMonthly)).toEqual([0, 149, 299]);
+
+    const buyBody = JSON.stringify({
+      planCode: "PLUS",
+      provider: "MOCK_DEV",
+      idempotencyKey: "e2e-plus-idem-0001",
+    });
+    const buy1Res = await fetch(`${baseUrl}/billing/verify-purchase`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${regBody.tokens.accessToken}`,
+      },
+      body: buyBody,
+    });
+    expect(buy1Res.status).toBe(201);
+    const buy1 = (await buy1Res.json()) as {
+      tier: string;
+      dailyAiQuota: number;
+      recentPurchases: unknown[];
+    };
+    expect(buy1.tier).toBe("PLUS");
+    expect(buy1.dailyAiQuota).toBe(100);
+    expect(buy1.recentPurchases).toHaveLength(1);
+
+    const buy2Res = await fetch(`${baseUrl}/billing/verify-purchase`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${regBody.tokens.accessToken}`,
+      },
+      body: buyBody,
+    });
+    expect(buy2Res.status).toBe(201);
+    const buy2 = (await buy2Res.json()) as { recentPurchases: unknown[] };
+    expect(buy2.recentPurchases).toHaveLength(1);
+
+    const meBillingRes = await fetch(`${baseUrl}/billing/me`, {
+      headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
+    });
+    expect(meBillingRes.status).toBe(200);
+    const meBilling = (await meBillingRes.json()) as {
+      tier: string;
+      offlineDownloadLimit: number;
+    };
+    expect(meBilling.tier).toBe("PLUS");
+    expect(meBilling.offlineDownloadLimit).toBe(12);
+
+    const manifestRes = await fetch(
+      `${baseUrl}/downloads/manifest/human-heart-cutaway`,
+      { headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` } },
+    );
+    expect(manifestRes.status).toBe(200);
+    const manifest = (await manifestRes.json()) as {
+      bundleSha256: string;
+      assets: unknown[];
+      offlineDownloadLimit: number;
+    };
+    expect(manifest.bundleSha256).toHaveLength(64);
+    expect(manifest.assets.length).toBeGreaterThan(0);
+    expect(manifest.offlineDownloadLimit).toBe(12);
+
+    const cancelRes = await fetch(`${baseUrl}/billing/cancel`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
+    });
+    expect(cancelRes.status).toBe(201);
+    const canceled = (await cancelRes.json()) as { cancelAtPeriodEnd: boolean };
+    expect(canceled.cancelAtPeriodEnd).toBe(true);
   }, 20000);
 });

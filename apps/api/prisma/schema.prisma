@@ -135,6 +135,8 @@ model User {
   learnerProfiles LearnerProfile[]
   consents        UserConsent[]
   contentReviews  ContentReview[]
+  subscription    Subscription?
+  purchases       Purchase[]
 
   @@map("Users")
 }
@@ -703,4 +705,75 @@ model ContentReview {
   @@index([entityType, entityId, createdAt])
   @@index([decision, createdAt])
   @@map("ContentReviews")
+}
+
+enum BillingProvider {
+  MOCK_DEV
+  GOOGLE_PLAY
+  APPLE_IAP
+  WEB_RAZORPAY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  EXPIRED
+  PENDING
+}
+
+enum PurchaseStatus {
+  VERIFIED
+  REJECTED
+  REFUNDED
+}
+
+model Plan {
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                 SubscriptionTier @unique
+  titleI18n            Json             @map("title_i18n")
+  descriptionI18n      Json             @map("description_i18n")
+  priceInrMonthly      Int              @map("price_inr_monthly")
+  dailyAiQuota         Int              @map("daily_ai_quota")
+  offlineDownloadLimit Int              @map("offline_download_limit")
+  featuresI18n         Json             @map("features_i18n")
+  isActive             Boolean          @default(true) @map("is_active")
+  sortOrder            Int              @default(0) @map("sort_order")
+
+  subscriptions Subscription[]
+
+  @@map("Plans")
+}
+
+model Subscription {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String             @unique @map("user_id") @db.Uuid
+  planId             String             @map("plan_id") @db.Uuid
+  provider           BillingProvider    @default(MOCK_DEV)
+  status             SubscriptionStatus @default(ACTIVE)
+  currentPeriodStart DateTime           @default(now()) @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd   DateTime           @map("current_period_end") @db.Timestamptz(6)
+  cancelAtPeriodEnd  Boolean            @default(false) @map("cancel_at_period_end")
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@map("Subscriptions")
+}
+
+model Purchase {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String           @map("user_id") @db.Uuid
+  planCode           SubscriptionTier @map("plan_code")
+  provider           BillingProvider
+  idempotencyKey     String           @unique @map("idempotency_key")
+  externalReceiptRef String?          @map("external_receipt_ref")
+  amountInr          Int              @map("amount_inr")
+  status             PurchaseStatus   @default(VERIFIED)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("Purchases")
 }

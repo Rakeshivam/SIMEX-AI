@@ -11,6 +11,7 @@ import type {
   AssessmentSummary,
   AssetDownloadUrlResponse,
   AuthSessionResponse,
+  BillingEntitlementResponse,
   ConsentRecordSummary,
   CourseDetailResponse,
   CourseSummary,
@@ -25,7 +26,9 @@ import type {
   LearningContextSummary,
   LessonDetailResponse,
   LessonProgressResponse,
+  OfflineDownloadManifestResponse,
   OtpRequestResponse,
+  PlanSummaryView,
   ProgressOverviewResponse,
   SimulationSessionView,
   SimulationSummaryView,
@@ -68,6 +71,7 @@ import type {
   UnifiedSearchQuery,
   UpdateLearningContextInput,
   UpdateProfileInput,
+  VerifyPurchaseInput,
   VoiceTutorRequestInput,
 } from "@simex/validation";
 import { apiErrorEnvelopeSchema } from "@simex/validation";
@@ -617,5 +621,32 @@ export class SimexApiClient {
 
   listStudioReviews(): Promise<StudioReviewRecord[]> {
     return this.request<StudioReviewRecord[]>("/studio/reviews");
+  }
+
+  getBillingPlans(lang?: LanguageCode): Promise<PlanSummaryView[]> {
+    return this.request<PlanSummaryView[]>(`/billing/plans${this.buildQuery({ lang })}`);
+  }
+
+  getMyEntitlements(): Promise<BillingEntitlementResponse> {
+    return this.request<BillingEntitlementResponse>("/billing/me");
+  }
+
+  verifyPurchase(input: VerifyPurchaseInput): Promise<BillingEntitlementResponse> {
+    return this.request<BillingEntitlementResponse>("/billing/verify-purchase", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  cancelSubscription(): Promise<BillingEntitlementResponse> {
+    return this.request<BillingEntitlementResponse>("/billing/cancel", {
+      method: "POST",
+    });
+  }
+
+  getOfflineDownloadManifest(experienceSlug: string): Promise<OfflineDownloadManifestResponse> {
+    return this.request<OfflineDownloadManifestResponse>(
+      `/downloads/manifest/${encodeURIComponent(experienceSlug)}`
+    );
   }
 }

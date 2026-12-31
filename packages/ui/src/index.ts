@@ -534,3 +534,44 @@ export const SIMEX_SPRINT9_COPY: Record<
     savedSessionsTitle: "सहेजे गए प्रयोग माप",
   },
 };
+
+export const SIMEX_SPRINT11_COPY: Record<
+  LanguageCode,
+  {
+    navPlans: string;
+    plansTitle: string;
+    plansSubtitle: string;
+    sandboxBadge: string;
+    currentPlanBadge: string;
+    activatePlanButton: string;
+    cancelPlanButton: string;
+    offlineTitle: string;
+    offlineSubtitle: string;
+    fetchManifestButton: string;
+  }
+> = {
+  en: {
+    navPlans: "Plans & Offline",
+    plansTitle: "SIMEX AI Plans & Entitlements",
+    plansSubtitle: "Proposed B2C pricing hypotheses (Free ₹0 · Plus ₹149/mo · Pro ₹299/mo). Server-verified only.",
+    sandboxBadge: "Dev Sandbox Verification · ₹0 Real Charge",
+    currentPlanBadge: "Active Plan",
+    activatePlanButton: "Activate (Sandbox)",
+    cancelPlanButton: "Cancel Renewal",
+    offlineTitle: "Checksummed Offline 3D Packs",
+    offlineSubtitle: "Verify SHA-256 GLB integrity and offline bundle limits before saving on low-bandwidth connections.",
+    fetchManifestButton: "Inspect Offline Manifest",
+  },
+  hi: {
+    navPlans: "योजनाएं और ऑफ़लाइन",
+    plansTitle: "योजनाएं और सदस्यता अधिकार",
+    plansSubtitle: "प्रस्तावित मासिक योजनाएं (निःशुल्क ₹0 · प्लस ₹149 · प्रो ₹299) — केवल सर्वर द्वारा सत्यापित।",
+    sandboxBadge: "स्थानीय परीक्षण मोड · कोई वास्तविक शुल्क नहीं",
+    currentPlanBadge: "सक्रिय योजना",
+    activatePlanButton: "परीक्षण सक्रिय करें",
+    cancelPlanButton: "नवीनीकरण रोकें",
+    offlineTitle: "ऑफ़लाइन त्रिविमीय पैक",
+    offlineSubtitle: "धीमे इंटरनेट पर सुरक्षित रूप से सहेजने के लिए फ़ाइल अखंडता जांचें।",
+    fetchManifestButton: "ऑफ़लाइन सूची देखें",
+  },
+};

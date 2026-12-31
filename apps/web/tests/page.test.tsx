@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SimexApiClient } from "@simex/api-client";
 import { AiTutorPanel } from "../src/components/AiTutorPanel";
+import { BillingOfflineView } from "../src/components/BillingOfflineView";
 import { ProgressMasteryView } from "../src/components/ProgressMasteryView";
 import { VirtualLabsWorkspace } from "../src/components/VirtualLabsWorkspace";
 import { WebShell } from "../src/components/WebShell";
@@ -180,5 +181,33 @@ describe("@simex/web Figma W02/W03 & Sprint 4 3D Player", () => {
       />
     );
     expect(hiHtml).toContain("निर्धारित वर्चुअल प्रयोगशालाएं");
+  });
+
+  it("renders Sprint 11 BillingOfflineView in English and Hindi with dev sandbox badge", () => {
+    const client = new SimexApiClient({ baseUrl: "http://localhost:4000/v1" });
+    const enHtml = renderToStaticMarkup(
+      <BillingOfflineView
+        client={client}
+        language="en"
+        isAuthenticated={false}
+        onRequestAuth={() => undefined}
+      />
+    );
+    expect(enHtml).toContain("Dev Sandbox Verification");
+    expect(enHtml).toContain("₹149");
+    expect(enHtml).toContain("₹299");
+    expect(enHtml).toContain("Checksummed Offline 3D Packs");
+
+    const hiHtml = renderToStaticMarkup(
+      <BillingOfflineView
+        client={client}
+        language="hi"
+        isAuthenticated={false}
+        onRequestAuth={() => undefined}
+      />
+    );
+    expect(hiHtml).toContain("योजनाएं और सदस्यता अधिकार");
+    const navHi = renderToStaticMarkup(<WebShell language="hi" />);
+    expect(navHi).toContain("योजनाएं और ऑफ़लाइन");
   });
 });

@@ -370,6 +370,14 @@ export const studioPublishSchema = z.object({
   overrideGate: z.boolean().default(false),
 });
 
+export const verifyPurchaseSchema = z.object({
+  planCode: z.enum(["FREE", "PLUS", "PRO"]),
+  provider: z.enum(["MOCK_DEV", "GOOGLE_PLAY", "APPLE_IAP", "WEB_RAZORPAY"]).default("MOCK_DEV"),
+  idempotencyKey: z.string().trim().min(8).max(120),
+  receiptRef: z.string().trim().max(240).optional(),
+});
+
+export type VerifyPurchaseInput = z.infer<typeof verifyPurchaseSchema>;
 export type StudioUpdateLessonTranslationInput = z.infer<typeof studioUpdateLessonTranslationSchema>;
 export type StudioBindComponentsInput = z.infer<typeof studioBindComponentsSchema>;
 export type StudioReviewDecisionInput = z.infer<typeof studioReviewDecisionSchema>;

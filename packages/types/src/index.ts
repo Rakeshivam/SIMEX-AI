@@ -772,3 +772,55 @@ export interface StudioPublishResult {
   ragReindexed: boolean;
   reviewId: string;
 }
+
+export type BillingProvider = "MOCK_DEV" | "GOOGLE_PLAY" | "APPLE_IAP" | "WEB_RAZORPAY";
+export type SubscriptionStatus = "ACTIVE" | "CANCELED" | "EXPIRED" | "PENDING";
+
+export interface PlanSummaryView {
+  id: string;
+  code: SubscriptionTier;
+  title: string;
+  description: string;
+  priceInrMonthly: number;
+  dailyAiQuota: number;
+  offlineDownloadLimit: number;
+  features: string[];
+}
+
+export interface PurchaseRecordView {
+  id: string;
+  planCode: SubscriptionTier;
+  provider: BillingProvider;
+  amountInr: number;
+  status: "VERIFIED" | "REJECTED" | "REFUNDED";
+  idempotencyKey: string;
+  createdAt: string;
+}
+
+export interface BillingEntitlementResponse {
+  tier: SubscriptionTier;
+  provider: BillingProvider;
+  status: SubscriptionStatus;
+  dailyAiQuota: number;
+  offlineDownloadLimit: number;
+  cancelAtPeriodEnd: boolean;
+  currentPeriodEnd: string | null;
+  billingModeNotice: string;
+  recentPurchases: PurchaseRecordView[];
+}
+
+export interface OfflineDownloadManifestResponse {
+  experienceSlug: string;
+  version: number;
+  tier: SubscriptionTier;
+  offlineDownloadLimit: number;
+  bundleSha256: string;
+  totalByteSize: number;
+  assets: Array<{
+    qualityTier: QualityTier;
+    url: string;
+    sha256: string;
+    byteSize: number;
+    compression: "NONE" | "DRACO" | "KTX2" | "DRACO_KTX2";
+  }>;
+}

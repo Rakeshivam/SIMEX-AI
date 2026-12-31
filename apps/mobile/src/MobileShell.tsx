@@ -2,6 +2,7 @@ import { SimexApiError } from "@simex/api-client";
 import type {
   AiMessageView,
   AiQuotaStatus,
+  BillingEntitlementResponse,
   CourseDetailResponse,
   CourseSummary,
   ExperienceDetailResponse,
@@ -24,6 +25,7 @@ import {
   SIMEX_SPRINT6_COPY,
   SIMEX_SPRINT7_8_COPY,
   SIMEX_SPRINT9_COPY,
+  SIMEX_SPRINT11_COPY,
   formatContextBadgeLabel,
 } from "@simex/ui";
 import { normalizeLearnerIdentifier } from "@simex/validation";
@@ -142,6 +144,9 @@ export function MobileShell() {
   const [labResistance, setLabResistance] = useState<number>(6);
   const [labSavedText, setLabSavedText] = useState<string | null>(null);
 
+  // Sprint 11 Entitlements Summary State
+  const [entitlements, setEntitlements] = useState<BillingEntitlementResponse | null>(null);
+
   const client = useMemo(
     () =>
       createMobileApiClient(
@@ -158,6 +163,7 @@ export function MobileShell() {
   const sprint6Copy = SIMEX_SPRINT6_COPY[language];
   const arCopy = SIMEX_SPRINT7_8_COPY[language];
   const labCopy = SIMEX_SPRINT9_COPY[language];
+  const planCopy = SIMEX_SPRINT11_COPY[language];
   const activeContextType: LearningContextType =
     profile?.activeContext?.contextType ?? DEFAULT_WAVE_1_CONTEXT;
   const presets = getWave1ContextPresets(language);
@@ -1000,6 +1006,25 @@ export function MobileShell() {
                 >
                   <Text style={styles.secondaryBtnText}>{sprint6Copy.navProgress}</Text>
                 </Pressable>
+                <View style={{ gap: 6, marginTop: 8 }}>
+                  <Text style={styles.cardMeta}>{planCopy.sandboxBadge}</Text>
+                  <Text style={styles.cardBody}>
+                    {planCopy.currentPlanBadge}: {entitlements?.tier ?? "FREE"} · AI{" "}
+                    {entitlements?.dailyAiQuota ?? 20}/day · Offline{" "}
+                    {entitlements?.offlineDownloadLimit ?? 2}
+                  </Text>
+                  <Pressable
+                    onPress={() => {
+                      void client
+                        .getMyEntitlements()
+                        .then(setEntitlements)
+                        .catch(() => setFeedback("Run Sprint 11 migration 0009 & seed on apps/api."));
+                    }}
+                    style={styles.secondaryBtn}
+                  >
+                    <Text style={styles.secondaryBtnText}>Get Entitlements</Text>
+                  </Pressable>
+                </View>
               </View>
             ) : null}
             <View style={styles.card}>

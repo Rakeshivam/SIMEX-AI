@@ -15,5 +15,9 @@ describe("@simex/studio", () => {
     expect(html).toContain("EN / HI Lesson Editor");
     expect(html).toContain("3D Component Binder");
     expect(html).toContain("SME Review &amp; Publish");
+    expect(html).toContain("Staff Sign In");
+    expect(html).toContain("CONTENT PIPELINE");
+    expect(html).toContain("mesh_aorta");
+    expect(html).toContain("SME Gate Active");
   });
 });

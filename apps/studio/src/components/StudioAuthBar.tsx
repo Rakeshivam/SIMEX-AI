@@ -2,100 +2,155 @@
 
 import { SimexApiClient, SimexApiError } from "@simex/api-client";
 import type { UserProfileSummary } from "@simex/types";
-import { SIMEX_COLORS_DARK } from "@simex/ui";
 import { useState } from "react";
+import { StudioIcon, StudioLogoMark } from "./StudioVisuals";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000/v1";
 const CMS_ROLES = new Set(["AUTHOR", "REVIEWER", "ADMIN"]);
 
-export interface StudioAuthBarProps {
-  onAuthenticated?: (payload: { token: string; profile: UserProfileSummary }) => void;
+export interface StudioAuthModalProps {
+  open: boolean;
+  onClose: () => void;
+  onAuthenticated: (payload: { token: string; profile: UserProfileSummary }) => void;
 }
 
-export function StudioAuthBar({ onAuthenticated }: StudioAuthBarProps = {}) {
+export function StudioAuthModal({ open, onClose, onAuthenticated }: StudioAuthModalProps) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [profile, setProfile] = useState<UserProfileSummary | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSignIn() {
+  if (!open) return null;
+
+  async function handleSignIn(e: React.FormEvent) {
+    e.preventDefault();
     setError(null);
+    setBusy(true);
     try {
       const client = new SimexApiClient({ baseUrl: API_BASE });
       const res = await client.login({ identifier: identifier.trim(), password });
-      setProfile(res.profile);
-      onAuthenticated?.({ token: res.tokens.accessToken, profile: res.profile });
+      onAuthenticated({ token: res.tokens.accessToken, profile: res.profile });
+      onClose();
     } catch (err) {
       setError(err instanceof SimexApiError ? `${err.code}: ${err.message}` : "Sign in failed.");
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
-    <section
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Studio Staff Session Check"
       style={{
-        marginTop: 20,
-        backgroundColor: SIMEX_COLORS_DARK.bgSurface,
-        border: `1px solid ${SIMEX_COLORS_DARK.borderSubtle}`,
-        borderRadius: 16,
-        padding: 20,
+        position: "fixed",
+        inset: 0,
+        background: "rgba(6, 9, 15, 0.78)",
+        backdropFilter: "blur(8px)",
+        display: "grid",
+        placeItems: "center",
+        padding: 18,
+        zIndex: 60,
       }}
     >
-      <h3 style={{ marginTop: 0, fontSize: 16 }}>Studio Staff Session Check (/v1/auth/login)</h3>
-      {error && <p style={{ color: SIMEX_COLORS_DARK.semanticError }}>{error}</p>}
-      {!profile ? (
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <input
-            placeholder="Staff Email"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            style={{
-              minHeight: 40,
-              padding: "6px 12px",
-              borderRadius: 8,
-              border: `1px solid ${SIMEX_COLORS_DARK.borderSubtle}`,
-              backgroundColor: SIMEX_COLORS_DARK.bgCanvas,
-              color: SIMEX_COLORS_DARK.textPrimary,
-            }}
-          />
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            style={{
-              minHeight: 40,
-              padding: "6px 12px",
-              borderRadius: 8,
-              border: `1px solid ${SIMEX_COLORS_DARK.borderSubtle}`,
-              backgroundColor: SIMEX_COLORS_DARK.bgCanvas,
-              color: SIMEX_COLORS_DARK.textPrimary,
-            }}
-          />
+      <form
+        onSubmit={(e) => void handleSignIn(e)}
+        className="studio-card"
+        style={{
+          width: "100%",
+          maxWidth: 420,
+          padding: 24,
+          display: "grid",
+          gap: 14,
+          boxShadow: "0 24px 64px -16px rgba(0,0,0,0.75)",
+          borderColor: "rgba(99, 102, 241, 0.45)",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <StudioLogoMark size={30} />
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 15 }}>Studio Staff Session Check</div>
+              <div style={{ fontSize: 11, color: "#8D99B3" }}>POST /v1/auth/login · RBAC Protected</div>
+            </div>
+          </div>
           <button
             type="button"
-            onClick={handleSignIn}
+            onClick={onClose}
+            aria-label="Close sign in dialog"
             style={{
-              minHeight: 40,
-              padding: "6px 16px",
+              background: "#1B2234",
+              border: "1px solid #232C42",
+              color: "#CBD5E1",
               borderRadius: 8,
-              border: "none",
-              backgroundColor: SIMEX_COLORS_DARK.brandPrimary,
-              color: "#FFF",
-              fontWeight: 600,
+              width: 30,
+              height: 30,
               cursor: "pointer",
             }}
           >
-            Verify Studio Role
+            ×
           </button>
         </div>
-      ) : (
-        <p style={{ margin: 0, color: CMS_ROLES.has(profile.role) ? SIMEX_COLORS_DARK.semanticSuccess : SIMEX_COLORS_DARK.semanticWarning }}>
-          Signed in as {profile.displayName} · Role: <strong>{profile.role}</strong>{" "}
-          {CMS_ROLES.has(profile.role)
-            ? "(CMS Authoring Access Verified)"
-            : "(Learner account — requires AUTHOR, REVIEWER, or ADMIN role for publishing)"}
+
+        <p style={{ margin: 0, fontSize: 12.5, color: "#94A3B8", lineHeight: 1.45 }}>
+          Sign in with an <strong style={{ color: "#E2E8F0" }}>AUTHOR</strong>,{" "}
+          <strong style={{ color: "#E2E8F0" }}>REVIEWER</strong>, or{" "}
+          <strong style={{ color: "#E2E8F0" }}>ADMIN</strong> account to edit bilingual copy, inspect 3D bindings, and publish to pgvector RAG.
         </p>
-      )}
-    </section>
+
+        {error && (
+          <div
+            style={{
+              padding: "9px 11px",
+              borderRadius: 9,
+              background: "rgba(220, 76, 76, 0.14)",
+              border: "1px solid rgba(220, 76, 76, 0.45)",
+              color: "#FCA5A5",
+              fontSize: 12,
+              fontWeight: 600,
+            }}
+          >
+            {error}
+          </div>
+        )}
+
+        <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600, color: "#CBD5E1" }}>
+          Staff Email or Mobile
+          <input
+            className="studio-input"
+            placeholder="author@simex.local"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            required
+          />
+        </label>
+
+        <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600, color: "#CBD5E1" }}>
+          Password
+          <input
+            className="studio-input"
+            type="password"
+            placeholder="Enter password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </label>
+
+        <button type="submit" disabled={busy} className="studio-btn-primary" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+          <StudioIcon name="lock" size={15} color="#FFFFFF" />
+          <span>{busy ? "Verifying Role..." : "Verify Studio Role"}</span>
+        </button>
+
+        <div style={{ fontSize: 11, color: "#64748B", textAlign: "center" }}>
+          Learner accounts receive HTTP 403 on CMS endpoints.
+        </div>
+      </form>
+    </div>
   );
+}
+
+export function isCmsAuthorizedRole(role: string | undefined): boolean {
+  return Boolean(role && CMS_ROLES.has(role));
 }

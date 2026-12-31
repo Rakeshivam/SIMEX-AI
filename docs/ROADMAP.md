@@ -106,3 +106,17 @@
 | **R-06** | Unbounded AI token costs or CDN GLB egress eroding ₹149/₹299 tiers | High | High | Tiered model routing, Redis atomic quotas, LOD size caps (`< 5 MB`), local offline caching, per-learner cost telemetry |
 | **R-07** | Regulatory non-compliance for minor school users (India DPDP Act 2023) | Medium | Critical | Build verifiable guardian consent (`UserConsents`), PII minimization, EXIF stripping, zero ad trackers from Sprint 2 |
 | **R-08** | Copyrighted textbook text or unlicensed 3D models entering platform | Medium | High | Studio license metadata fields + mandatory SME originality review before publish |
+
+---
+
+## 4. Implementation Progress (Sprints 1–12 Status)
+
+| Sprint | Status | Notes |
+| :---: | :---: | :--- |
+| **1–6** | **Complete (pushed on `dev`)** | Monorepo, infra, Auth/DPDP, multi-context switcher, Catalog/Search, R3F 3D Player + Figma shell, `pgvector` AI Tutor + `MockLlmGateway`, Voice/Image Doubt, Assessments/Mastery |
+| **7–8** | **Code Complete (pushed on `dev`)** | `ar/unity-runtime/` C# PoC, `ar/native-bridge/` Expo plugin + Kotlin/Swift bridges, `ArSessions` (`0006`), Mobile AR Flow & 3D fallback — **external Unity LTS + real ARCore/ARKit hardware test pending** |
+| **9–10** | **Complete (pushed on `dev`)** | Deterministic Virtual Labs (`0007`), 5 Wave 1 sims, Web SVG workspace, Mobile Ohm's Law runner; SIMEX AI Studio CMS (`0008`), RBAC, SME gate & RAG re-index |
+| **11** | **Implemented (local)** | `BillingModule` (`0009`), `FREE ₹0` / `PLUS ₹149` / `PRO ₹299`, idempotent `MOCK_DEV` sandbox verification, `DownloadsController` SHA-256 offline manifest, Web `BillingOfflineView`, Mobile Profile summary |
+| **12** | **Completed (local)** | Secret/brand hygiene scan clean, `MOCK_DEV` locked out in production, [`docs/LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md) written, full monorepo verification |
+
+See [docs/LAUNCH_CHECKLIST.md](./LAUNCH_CHECKLIST.md) for external launch prerequisites (live LLM key, R2/S3 bucket, Play/Apple/Razorpay creds, independent security/DPDP audit, and Unity/real-device AR testing).
