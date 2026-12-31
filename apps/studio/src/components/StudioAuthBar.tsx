@@ -8,6 +8,16 @@ import { StudioIcon, StudioLogoMark } from "./StudioVisuals";
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000/v1";
 const CMS_ROLES = new Set(["AUTHOR", "REVIEWER", "ADMIN"]);
 
+function normalizeStaffIdentifier(raw: string): string {
+  const trimmed = raw.trim();
+  const compactDigits = trimmed.replace(/[\s()-]/g, "");
+  if (/^[6-9]\d{9}$/.test(compactDigits)) return `+91${compactDigits}`;
+  if (/^0[6-9]\d{9}$/.test(compactDigits)) return `+91${compactDigits.slice(1)}`;
+  if (/^91[6-9]\d{9}$/.test(compactDigits)) return `+${compactDigits}`;
+  if (/^\+[1-9]\d{7,14}$/.test(compactDigits)) return compactDigits;
+  return trimmed.toLowerCase();
+}
+
 export interface StudioAuthModalProps {
   open: boolean;
   onClose: () => void;
@@ -28,7 +38,10 @@ export function StudioAuthModal({ open, onClose, onAuthenticated }: StudioAuthMo
     setBusy(true);
     try {
       const client = new SimexApiClient({ baseUrl: API_BASE });
-      const res = await client.login({ identifier: identifier.trim(), password });
+      const res = await client.login({
+        identifier: normalizeStaffIdentifier(identifier),
+        password,
+      });
       onAuthenticated({ token: res.tokens.accessToken, profile: res.profile });
       onClose();
     } catch (err) {
@@ -119,7 +132,7 @@ export function StudioAuthModal({ open, onClose, onAuthenticated }: StudioAuthMo
           Staff Email or Mobile
           <input
             className="studio-input"
-            placeholder="author@simex.local"
+            placeholder="author@simex.local or 9876543210"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             required
