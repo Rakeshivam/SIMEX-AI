@@ -7,6 +7,7 @@ import {
 import { WAVE_1_EXPERIENCES_SEED } from "../src/modules/experiences/wave1-experiences-seed";
 import { computeLocalEmbedding, toPgVectorLiteral } from "../src/modules/ai/embedding.util";
 import { WAVE_1_RAG_CHUNKS_SEED } from "../src/modules/ai/wave1-rag-seed";
+import { WAVE_1_ASSESSMENTS_SEED } from "../src/modules/assessments/wave1-assessments-seed";
 
 const prisma = new PrismaClient();
 
@@ -306,6 +307,71 @@ export async function runWave1Seed(): Promise<void> {
         "embedding" = EXCLUDED."embedding",
         "is_active" = true
     `;
+  }
+
+  for (const assessmentSeed of WAVE_1_ASSESSMENTS_SEED) {
+    const assessment = await prisma.assessment.upsert({
+      where: { slug: assessmentSeed.slug },
+      update: {
+        lessonSlug: assessmentSeed.lessonSlug,
+        experienceSlug: assessmentSeed.experienceSlug,
+        subjectSlug: assessmentSeed.subjectSlug,
+        contextType: assessmentSeed.contextType,
+        assessmentType: assessmentSeed.assessmentType,
+        titleI18n: assessmentSeed.titleI18n as object,
+        descriptionI18n: assessmentSeed.descriptionI18n as object,
+        passingPercent: assessmentSeed.passingPercent,
+        estimatedMinutes: assessmentSeed.estimatedMinutes,
+        status: "PUBLISHED",
+      },
+      create: {
+        slug: assessmentSeed.slug,
+        lessonSlug: assessmentSeed.lessonSlug,
+        experienceSlug: assessmentSeed.experienceSlug,
+        subjectSlug: assessmentSeed.subjectSlug,
+        contextType: assessmentSeed.contextType,
+        assessmentType: assessmentSeed.assessmentType,
+        titleI18n: assessmentSeed.titleI18n as object,
+        descriptionI18n: assessmentSeed.descriptionI18n as object,
+        passingPercent: assessmentSeed.passingPercent,
+        estimatedMinutes: assessmentSeed.estimatedMinutes,
+        status: "PUBLISHED",
+      },
+    });
+
+    for (let i = 0; i < assessmentSeed.questions.length; i += 1) {
+      const q = assessmentSeed.questions[i]!;
+      await prisma.question.upsert({
+        where: {
+          assessmentId_questionKey: {
+            assessmentId: assessment.id,
+            questionKey: q.questionKey,
+          },
+        },
+        update: {
+          conceptKey: q.conceptKey,
+          questionType: q.questionType,
+          promptI18n: q.promptI18n as object,
+          optionsI18n: q.optionsI18n as object,
+          correctIndex: q.correctIndex,
+          explanationI18n: q.explanationI18n as object,
+          difficulty: q.difficulty,
+          sortOrder: i + 1,
+        },
+        create: {
+          assessmentId: assessment.id,
+          questionKey: q.questionKey,
+          conceptKey: q.conceptKey,
+          questionType: q.questionType,
+          promptI18n: q.promptI18n as object,
+          optionsI18n: q.optionsI18n as object,
+          correctIndex: q.correctIndex,
+          explanationI18n: q.explanationI18n as object,
+          difficulty: q.difficulty,
+          sortOrder: i + 1,
+        },
+      });
+    }
   }
 }
 

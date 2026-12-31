@@ -6,6 +6,7 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { CatalogModule } from "./modules/catalog/catalog.module";
 import { ContextsModule } from "./modules/contexts/contexts.module";
 import { AiModule } from "./modules/ai/ai.module";
+import { AssessmentsModule } from "./modules/assessments/assessments.module";
 import { SimulationsModule, StudioModule } from "./modules/domain-placeholders.modules";
 import { ExperiencesModule } from "./modules/experiences/experiences.module";
 import { HealthModule } from "./modules/health/health.module";
@@ -30,6 +31,7 @@ import { RecommendationsModule } from "./modules/recommendations/recommendations
     LessonsModule,
     RecommendationsModule,
     SimulationsModule,
+    AssessmentsModule,
     AiModule,
     StudioModule,
   ],

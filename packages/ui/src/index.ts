@@ -342,3 +342,80 @@ export const SIMEX_SPRINT5_COPY: Record<
     offlineNotice: "अभी सर्वर से संपर्क नहीं हो सका — कृपया दोबारा प्रयास करें।",
   },
 };
+
+export const SIMEX_SPRINT6_COPY: Record<
+  LanguageCode,
+  {
+    navProgress: string;
+    quizTitle: string;
+    submitQuiz: string;
+    retakeQuiz: string;
+    passedBadge: string;
+    reviewNeededBadge: string;
+    conceptFeedbackTitle: string;
+    masteryTitle: string;
+    masterySubtitle: string;
+    overallMasteryLabel: string;
+    attemptsLabel: string;
+    averageScoreLabel: string;
+    weakConceptsTitle: string;
+    achievementsTitle: string;
+    reopen3dButton: string;
+    noAttemptsYet: string;
+    voiceButton: string;
+    voiceListening: string;
+    speakReply: string;
+    voiceUnsupported: string;
+    imageUploadButton: string;
+    imagePrivacyHint: string;
+  }
+> = {
+  en: {
+    navProgress: "Progress & Mastery",
+    quizTitle: "Concept Mastery Quiz",
+    submitQuiz: "Submit Answers",
+    retakeQuiz: "Retake Quiz",
+    passedBadge: "Passed",
+    reviewNeededBadge: "Needs Review",
+    conceptFeedbackTitle: "Concept-Level Feedback",
+    masteryTitle: "Mastery & Achievements",
+    masterySubtitle: "Track concept accuracy, revisit weak 3D structures, and unlock Wave 1 milestones.",
+    overallMasteryLabel: "Overall Mastery",
+    attemptsLabel: "Quizzes Attempted",
+    averageScoreLabel: "Average Score",
+    weakConceptsTitle: "Concepts To Revisit",
+    achievementsTitle: "Achievements",
+    reopen3dButton: "Re-open 3D Model",
+    noAttemptsYet: "Complete a lesson quiz to unlock concept mastery insights.",
+    voiceButton: "Voice",
+    voiceListening: "Listening...",
+    speakReply: "Speak",
+    voiceUnsupported: "Voice input is unavailable in this browser — type your question instead.",
+    imageUploadButton: "Photo Doubt",
+    imagePrivacyHint: "JPEG/PNG/WebP ≤ 4MB. Avoid uploading identifiable faces. Metadata is stripped automatically.",
+  },
+  hi: {
+    navProgress: "प्रगति और दक्षता",
+    quizTitle: "संकल्पना दक्षता जांच",
+    submitQuiz: "उत्तर जमा करें",
+    retakeQuiz: "फिर से प्रयास करें",
+    passedBadge: "उत्तीर्ण",
+    reviewNeededBadge: "पुनरावृत्ति आवश्यक",
+    conceptFeedbackTitle: "विषयवार प्रतिक्रिया",
+    masteryTitle: "दक्षता और उपलब्धियाँ",
+    masterySubtitle: "अपनी सटीकता देखें, कमजोर अवधारणाओं को दोहराएं और बैज प्राप्त करें।",
+    overallMasteryLabel: "कुल दक्षता",
+    attemptsLabel: "पूर्ण प्रश्नोत्तरी",
+    averageScoreLabel: "औसत अंक",
+    weakConceptsTitle: "दोहराने योग्य विषय",
+    achievementsTitle: "उपलब्धियाँ",
+    reopen3dButton: "त्रिविमीय मॉडल खोलें",
+    noAttemptsYet: "दक्षता विश्लेषण देखने के लिए कोई भी पाठ प्रश्नोत्तरी हल करें।",
+    voiceButton: "बोलें",
+    voiceListening: "सुन रहे हैं...",
+    speakReply: "सुनें",
+    voiceUnsupported: "इस ब्राउज़र में बोलकर पूछने की सुविधा उपलब्ध नहीं है — कृपया लिखकर पूछें।",
+    imageUploadButton: "चित्र प्रश्न",
+    imagePrivacyHint: "कृपया चेहरों या निजी जानकारी वाली तस्वीर न भेजें। चित्र से अतिरिक्त डेटा हटा दिया जाता है।",
+  },
+};

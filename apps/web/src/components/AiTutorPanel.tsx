@@ -17,6 +17,7 @@ import {
   SIMEX_COLORS_LIGHT,
   SIMEX_SHADOWS,
   SIMEX_SPRINT5_COPY,
+  SIMEX_SPRINT6_COPY,
 } from "@simex/ui";
 import { SimexIcon } from "./SimexBrandVisuals";
 
@@ -50,6 +51,7 @@ export function AiTutorPanel({
   onRequestAuth,
 }: AiTutorPanelProps) {
   const copy = SIMEX_SPRINT5_COPY[language];
+  const copy6 = SIMEX_SPRINT6_COPY[language];
 
   const [quota, setQuota] = useState<AiQuotaStatus | null>(null);
   const [conversations, setConversations] = useState<AiConversationSummary[]>([]);
@@ -62,7 +64,196 @@ export function AiTutorPanel({
   const [practiceAnswers, setPracticeAnswers] = useState<Record<string, number>>({});
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  function speakText(text: string) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text.slice(0, 420));
+    utter.lang = language === "hi" ? "hi-IN" : "en-IN";
+    window.speechSynthesis.speak(utter);
+  }
+
+  function handleVoiceCapture() {
+    if (!isAuthenticated) {
+      onRequestAuth?.();
+      setErrorMsg(copy.signInPrompt);
+      return;
+    }
+    if (typeof window === "undefined") return;
+    const win = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+      };
+    };
+    const RecognitionCtor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
+    if (!RecognitionCtor) {
+      setErrorMsg(copy6.voiceUnsupported);
+      return;
+    }
+
+    const rec = new RecognitionCtor();
+    rec.lang = language === "hi" ? "hi-IN" : "en-IN";
+    rec.interimResults = false;
+    setListening(true);
+    setErrorMsg(null);
+    rec.onresult = (ev) => {
+      const spoken = ev.results?.[0]?.[0]?.transcript ?? "";
+      if (spoken.trim()) {
+        setDraft(spoken.trim());
+        void (async () => {
+          setBusy(true);
+          try {
+            const voiceRes = await client.sendVoiceTutorTurn({
+              transcript: spoken.trim(),
+              experienceSlug: experienceSlug ?? undefined,
+              selectedComponentId: selectedComponentId ?? undefined,
+              language,
+            });
+            const nowIso = new Date().toISOString();
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `v-u-${Date.now()}`,
+                conversationId: activeConvId ?? "voice",
+                role: "USER",
+                content: voiceRes.transcript,
+                modelProvider: voiceRes.provider,
+                modelId: "voice-asr",
+                modelTier: "FAST",
+                citations: [],
+                toolCalls: [],
+                promptTokens: 0,
+                completionTokens: 0,
+                latencyMs: 0,
+                safetyFlagged: false,
+                createdAt: nowIso,
+              },
+              {
+                id: `v-a-${Date.now()}`,
+                conversationId: activeConvId ?? "voice",
+                role: "ASSISTANT",
+                content: voiceRes.replyText,
+                modelProvider: voiceRes.provider,
+                modelId: "voice-tts-preview",
+                modelTier: "FAST",
+                citations: voiceRes.citations,
+                toolCalls: voiceRes.toolCalls,
+                promptTokens: 0,
+                completionTokens: 0,
+                latencyMs: 0,
+                safetyFlagged: voiceRes.safetyFlagged,
+                createdAt: nowIso,
+              },
+            ]);
+            setQuota(voiceRes.quota);
+            speakText(voiceRes.replyText);
+          } catch (err) {
+            setErrorMsg(err instanceof SimexApiError ? err.message : copy.offlineNotice);
+          } finally {
+            setBusy(false);
+          }
+        })();
+      }
+    };
+    rec.onerror = () => {
+      setListening(false);
+      setErrorMsg(copy6.voiceUnsupported);
+    };
+    rec.onend = () => setListening(false);
+    rec.start();
+  }
+
+  async function handleImageSelected(file: File | null) {
+    if (!file) return;
+    if (!isAuthenticated) {
+      onRequestAuth?.();
+      setErrorMsg(copy.signInPrompt);
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setErrorMsg("Only JPEG, PNG, or WebP images are supported.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setErrorMsg("Image must be <= 4 MB.");
+      return;
+    }
+
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Could not read image."));
+        reader.readAsDataURL(file);
+      });
+      const res = await client.submitImageDoubt({
+        imageBase64: dataUrl,
+        question: draft.trim() || undefined,
+        experienceSlug: experienceSlug ?? undefined,
+        selectedComponentId: selectedComponentId ?? undefined,
+        language,
+      });
+      const nowIso = new Date().toISOString();
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `i-u-${Date.now()}`,
+          conversationId: activeConvId ?? "vision",
+          role: "USER",
+          content: `[${copy6.imageUploadButton}: ${file.name}] ${draft.trim()}`,
+          modelProvider: res.provider,
+          modelId: "image-upload",
+          modelTier: "VISION",
+          citations: [],
+          toolCalls: [],
+          promptTokens: 0,
+          completionTokens: 0,
+          latencyMs: 0,
+          safetyFlagged: false,
+          createdAt: nowIso,
+        },
+        {
+          id: `i-a-${Date.now()}`,
+          conversationId: activeConvId ?? "vision",
+          role: "ASSISTANT",
+          content: `${res.analysisText}\n\n${res.privacyNotice}`,
+          modelProvider: res.provider,
+          modelId: "simex-vision-dev",
+          modelTier: "VISION",
+          citations: res.citations,
+          toolCalls: [],
+          promptTokens: 0,
+          completionTokens: 0,
+          latencyMs: 0,
+          safetyFlagged: res.safetyFlagged,
+          createdAt: nowIso,
+        },
+      ]);
+      setQuota(res.quota);
+      setDraft("");
+    } catch (err) {
+      setErrorMsg(err instanceof SimexApiError ? err.message : copy.offlineNotice);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const loadHeaderData = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -644,26 +835,67 @@ export function AiTutorPanel({
           </div>
         )}
 
-        {/* Composer */}
+        {/* Composer + Voice & Image Doubt Controls */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void handleAsk();
           }}
-          style={{ display: "flex", gap: 8 }}
+          style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}
         >
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={copy.askPlaceholder}
             style={{
-              flex: 1,
+              flex: "1 1 180px",
               padding: "9px 12px",
               borderRadius: 10,
               border: `1px solid ${SIMEX_COLORS_LIGHT.borderSubtle}`,
               fontSize: 13,
             }}
           />
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleVoiceCapture}
+            style={{
+              padding: "9px 11px",
+              borderRadius: 10,
+              border: `1px solid ${listening ? "#DC2626" : SIMEX_COLORS_LIGHT.borderSubtle}`,
+              background: listening ? "#FEF2F2" : "#FFFFFF",
+              color: listening ? "#DC2626" : SIMEX_COLORS_LIGHT.textPrimary,
+              fontWeight: 600,
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+          >
+            {listening ? copy6.voiceListening : copy6.voiceButton}
+          </button>
+          <label
+            style={{
+              padding: "9px 11px",
+              borderRadius: 10,
+              border: `1px solid ${SIMEX_COLORS_LIGHT.borderSubtle}`,
+              background: "#FFFFFF",
+              color: SIMEX_COLORS_LIGHT.textPrimary,
+              fontWeight: 600,
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+          >
+            {copy6.imageUploadButton}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              style={{ display: "none" }}
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                void handleImageSelected(file);
+                e.target.value = "";
+              }}
+            />
+          </label>
           <button
             type="submit"
             disabled={busy || !draft.trim()}
@@ -683,7 +915,7 @@ export function AiTutorPanel({
         </form>
 
         <div style={{ fontSize: 10, color: SIMEX_COLORS_LIGHT.textSecondary }}>
-          {copy.groundedDisclaimer}
+          {copy.groundedDisclaimer} · {copy6.imagePrivacyHint}
         </div>
       </section>
     </div>

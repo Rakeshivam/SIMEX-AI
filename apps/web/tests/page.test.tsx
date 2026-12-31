@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SimexApiClient } from "@simex/api-client";
 import { AiTutorPanel } from "../src/components/AiTutorPanel";
+import { ProgressMasteryView } from "../src/components/ProgressMasteryView";
 import { WebShell } from "../src/components/WebShell";
 import { ExperiencePlayer3D } from "../src/components/ExperiencePlayer3D";
 import { WAVE_1_HEART_MANIFEST_SAMPLE } from "@simex/content-schema";
@@ -133,5 +134,24 @@ describe("@simex/web Figma W02/W03 & Sprint 4 3D Player", () => {
     );
     expect(hiHtml).toContain("स्मार्ट ट्यूटर");
     expect(hiHtml).toContain("अभ्यास प्रश्न बनाएं");
+    expect(enHtml).toContain("Voice");
+    expect(enHtml).toContain("Photo Doubt");
+    expect(hiHtml).toContain("चित्र प्रश्न");
+  });
+
+  it("renders Sprint 6 ProgressMasteryView and Hindi navigation label cleanly", () => {
+    const client = new SimexApiClient({ baseUrl: "http://localhost:4000/v1" });
+    const progressHtml = renderToStaticMarkup(
+      <ProgressMasteryView
+        client={client}
+        language="hi"
+        isAuthenticated={false}
+        onRequestAuth={() => undefined}
+        onOpenExperience={() => undefined}
+      />
+    );
+    expect(progressHtml).toContain("दक्षता और उपलब्धियाँ");
+    const navHi = renderToStaticMarkup(<WebShell language="hi" />);
+    expect(navHi).toContain("प्रगति और दक्षता");
   });
 });

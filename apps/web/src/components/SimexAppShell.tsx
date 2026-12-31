@@ -28,10 +28,12 @@ import {
   SIMEX_SPRINT2_COPY,
   SIMEX_SPRINT3_COPY,
   SIMEX_SPRINT4_COPY,
+  SIMEX_SPRINT6_COPY,
   formatContextBadgeLabel,
 } from "@simex/ui";
 import { normalizeLearnerIdentifier } from "@simex/validation";
 import { AiTutorPanel } from "./AiTutorPanel";
+import { ProgressMasteryView } from "./ProgressMasteryView";
 import { SimexExperienceArtwork, SimexIcon, SimexLogoMark } from "./SimexBrandVisuals";
 
 const ExperiencePlayer3D = dynamic(
@@ -39,7 +41,7 @@ const ExperiencePlayer3D = dynamic(
   { ssr: false }
 );
 
-type NavSection = "home" | "explore" | "player" | "labs" | "tutor" | "profile";
+type NavSection = "home" | "explore" | "player" | "labs" | "tutor" | "progress" | "profile";
 type AuthTab = "register" | "login" | "otp";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000/v1";
@@ -175,6 +177,7 @@ export function SimexAppShell({ initialLanguage = "en" }: { initialLanguage?: La
   const copy2 = SIMEX_SPRINT2_COPY[language];
   const copy3 = SIMEX_SPRINT3_COPY[language];
   const copy4 = SIMEX_SPRINT4_COPY[language];
+  const copy6 = SIMEX_SPRINT6_COPY[language];
 
   const loadDiscovery = useCallback(async () => {
     setLoadingCatalog(true);
@@ -572,6 +575,7 @@ export function SimexAppShell({ initialLanguage = "en" }: { initialLanguage?: La
                 { id: "player", icon: "cube", label: copy4.navPlayer },
                 { id: "labs", icon: "labs", label: copy4.navLabs },
                 { id: "tutor", icon: "tutor", label: copy4.navAiTutor },
+                { id: "progress", icon: "target", label: copy6.navProgress },
                 { id: "profile", icon: "profile", label: copy4.navAccount },
               ] as const
             ).map((item) => {
@@ -1441,6 +1445,22 @@ export function SimexAppShell({ initialLanguage = "en" }: { initialLanguage?: La
               experienceTitle={activeExperience.title}
               selectedComponentId={activeLesson.progress?.lastPositionState?.selectedComponentId ?? null}
               onRequestAuth={() => setAuthModalOpen(true)}
+            />
+          )}
+
+          {/* VIEW 5B: SPRINT 6 PROGRESS, CONCEPT MASTERY & ACHIEVEMENTS */}
+          {activeNav === "progress" && (
+            <ProgressMasteryView
+              client={client}
+              language={language}
+              isAuthenticated={Boolean(accessToken)}
+              onRequestAuth={() => setAuthModalOpen(true)}
+              onOpenExperience={(expSlug) =>
+                void openLessonOrExperience(
+                  expSlug === "human-heart-cutaway" ? "human-heart-chambers" : expSlug,
+                  expSlug
+                )
+              }
             />
           )}
 

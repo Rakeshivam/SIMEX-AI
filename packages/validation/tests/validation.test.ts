@@ -14,6 +14,9 @@ import {
   sendAiMessageSchema,
   aiPracticeRequestSchema,
   createAiConversationSchema,
+  imageDoubtRequestSchema,
+  submitAssessmentAttemptSchema,
+  voiceTutorRequestSchema,
   unifiedSearchQuerySchema,
   updateLearningContextSchema,
   updateProfileSchema,
@@ -123,5 +126,14 @@ describe("@simex/validation", () => {
     expect(() => sendAiMessageSchema.parse({ content: "   " })).toThrow();
     expect(aiPracticeRequestSchema.parse({ count: 2 }).count).toBe(2);
     expect(() => aiPracticeRequestSchema.parse({ count: 5 })).toThrow();
+
+    expect(voiceTutorRequestSchema.parse({ transcript: "Explain aorta", language: "hi" }).language).toBe("hi");
+    expect(() => voiceTutorRequestSchema.parse({ transcript: "  " })).toThrow();
+    expect(() => imageDoubtRequestSchema.parse({ imageBase64: "short" })).toThrow();
+    expect(
+      submitAssessmentAttemptSchema.parse({
+        answers: [{ questionId: "11111111-1111-4111-8111-111111111111", selectedIndex: 0 }],
+      }).answers
+    ).toHaveLength(1);
   });
 });

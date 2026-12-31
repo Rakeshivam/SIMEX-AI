@@ -4,12 +4,16 @@ import type { Response } from "express";
 import {
   type AiPracticeRequestInput,
   type CreateAiConversationInput,
+  type ImageDoubtRequestInput,
   type SendAiMessageInput,
+  type VoiceTutorRequestInput,
   aiPracticeRequestSchema,
   createAiConversationSchema,
+  imageDoubtRequestSchema,
   listAiConversationsQuerySchema,
   sendAiMessageSchema,
   uuidSchema,
+  voiceTutorRequestSchema,
 } from "@simex/validation";
 import { CurrentAuth, type RequestAuthContext } from "../../common/decorators/auth.decorators";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
@@ -105,5 +109,23 @@ export class AiController {
     @Body(new ZodValidationPipe(aiPracticeRequestSchema)) body: AiPracticeRequestInput
   ) {
     return this.aiService.generatePracticeQuestions(auth.userId, body);
+  }
+
+  @Post("voice")
+  @ApiOperation({ summary: "Process bilingual voice tutor transcript with concise TTS-friendly grounded answer" })
+  handleVoice(
+    @CurrentAuth() auth: RequestAuthContext,
+    @Body(new ZodValidationPipe(voiceTutorRequestSchema)) body: VoiceTutorRequestInput
+  ) {
+    return this.aiService.handleVoiceTurn(auth.userId, body);
+  }
+
+  @Post("image-doubt")
+  @ApiOperation({ summary: "Validate magic bytes, strip EXIF, and analyze educational image doubt" })
+  handleImageDoubt(
+    @CurrentAuth() auth: RequestAuthContext,
+    @Body(new ZodValidationPipe(imageDoubtRequestSchema)) body: ImageDoubtRequestInput
+  ) {
+    return this.aiService.handleImageDoubt(auth.userId, body);
   }
 }

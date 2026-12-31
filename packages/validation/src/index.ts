@@ -269,6 +269,45 @@ export const aiPracticeRequestSchema = z.object({
   language: languageCodeSchema.optional(),
 });
 
+export const listAssessmentsQuerySchema = z.object({
+  contextType: learningContextTypeSchema.optional(),
+  subjectSlug: z.string().trim().min(1).optional(),
+  lessonSlug: z.string().trim().min(1).optional(),
+  lang: languageCodeSchema.optional(),
+});
+
+export const submitAssessmentAttemptSchema = z.object({
+  answers: z
+    .array(
+      z.object({
+        questionId: uuidSchema,
+        selectedIndex: z.number().int().min(0).max(5),
+      })
+    )
+    .min(1, "Please answer at least one question.")
+    .max(50),
+  language: languageCodeSchema.optional(),
+});
+
+export const voiceTutorRequestSchema = z.object({
+  transcript: z.string().trim().min(1, "Voice transcript is empty.").max(600),
+  experienceSlug: z.string().trim().min(1).max(100).optional(),
+  selectedComponentId: z.string().trim().min(1).max(80).nullable().optional(),
+  language: languageCodeSchema.optional(),
+});
+
+export const imageDoubtRequestSchema = z.object({
+  imageBase64: z.string().trim().min(16, "Please upload a valid image.").max(6_000_000),
+  question: z.string().trim().min(2).max(500).optional(),
+  experienceSlug: z.string().trim().min(1).max(100).optional(),
+  selectedComponentId: z.string().trim().min(1).max(80).nullable().optional(),
+  language: languageCodeSchema.optional(),
+});
+
+export type ListAssessmentsQuery = z.infer<typeof listAssessmentsQuerySchema>;
+export type SubmitAssessmentAttemptInput = z.infer<typeof submitAssessmentAttemptSchema>;
+export type VoiceTutorRequestInput = z.infer<typeof voiceTutorRequestSchema>;
+export type ImageDoubtRequestInput = z.infer<typeof imageDoubtRequestSchema>;
 export type CreateAiConversationInput = z.infer<typeof createAiConversationSchema>;
 export type SendAiMessageInput = z.infer<typeof sendAiMessageSchema>;
 export type AiPracticeRequestInput = z.infer<typeof aiPracticeRequestSchema>;

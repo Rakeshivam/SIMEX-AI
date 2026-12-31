@@ -7,6 +7,7 @@ import { configureApp } from "../src/app.setup";
 import { PrismaService } from "../src/infrastructure/prisma.service";
 import { RedisService } from "../src/infrastructure/redis.service";
 import { WAVE_1_EXPERIENCES_SEED } from "../src/modules/experiences/wave1-experiences-seed";
+import { WAVE_1_ASSESSMENTS_SEED } from "../src/modules/assessments/wave1-assessments-seed";
 
 function createInMemoryStores() {
   const users: Array<Record<string, unknown>> = [];
@@ -17,7 +18,40 @@ function createInMemoryStores() {
   const learningProgressRows: Array<Record<string, unknown>> = [];
   const aiConversations: Array<Record<string, unknown>> = [];
   const aiMessages: Array<Record<string, unknown>> = [];
+  const assessmentAttempts: Array<Record<string, unknown>> = [];
+  const masteryRecords = new Map<string, Record<string, unknown>>();
   const kv = new Map<string, string>();
+
+  const seedAssessments = WAVE_1_ASSESSMENTS_SEED.map((a, idx) => {
+    const id = `b1000000-0000-4000-8000-00000000000${idx + 1}`;
+    return {
+      id,
+      slug: a.slug,
+      lessonSlug: a.lessonSlug,
+      experienceSlug: a.experienceSlug,
+      subjectSlug: a.subjectSlug,
+      contextType: a.contextType,
+      assessmentType: a.assessmentType,
+      titleI18n: a.titleI18n,
+      descriptionI18n: a.descriptionI18n,
+      passingPercent: a.passingPercent,
+      estimatedMinutes: a.estimatedMinutes,
+      status: "PUBLISHED",
+      questions: a.questions.map((q, qIdx) => ({
+        id: `c1000000-0000-4000-8000-000000000${idx + 1}0${qIdx + 1}`,
+        assessmentId: id,
+        questionKey: q.questionKey,
+        conceptKey: q.conceptKey,
+        questionType: q.questionType,
+        promptI18n: q.promptI18n,
+        optionsI18n: q.optionsI18n,
+        correctIndex: q.correctIndex,
+        explanationI18n: q.explanationI18n,
+        difficulty: q.difficulty,
+        sortOrder: qIdx + 1,
+      })),
+    };
+  });
 
   const seedExperiences = WAVE_1_EXPERIENCES_SEED.map((manifest, idx) => {
     const expId = `exp-0000-0000-0000-00000000000${idx + 1}`;
@@ -545,6 +579,70 @@ function createInMemoryStores() {
         return row;
       },
     },
+    assessment: {
+      findMany: async ({ where }: { where: Record<string, unknown> }) =>
+        seedAssessments
+          .filter(
+            (a) =>
+              (!where.contextType || a.contextType === where.contextType) &&
+              (!where.subjectSlug || a.subjectSlug === where.subjectSlug) &&
+              (!where.lessonSlug || a.lessonSlug === where.lessonSlug)
+          )
+          .map((a) => ({ ...a, _count: { questions: a.questions.length } })),
+      findFirst: async ({ where }: { where: Record<string, unknown> }) =>
+        seedAssessments.find(
+          (a) => (!where.id || a.id === where.id) && (!where.slug || a.slug === where.slug)
+        ) ?? null,
+    },
+    assessmentAttempt: {
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        const row = { id: randomUUID(), submittedAt: new Date(), ...data };
+        assessmentAttempts.push(row);
+        return row;
+      },
+      findMany: async ({ where }: { where: { learnerProfileId: string } }) =>
+        assessmentAttempts
+          .filter((a) => a.learnerProfileId === where.learnerProfileId)
+          .map((a) => {
+            const match = seedAssessments.find((s) => s.id === a.assessmentId);
+            return {
+              ...a,
+              assessment: {
+                slug: match?.slug ?? "quiz",
+                titleI18n: match?.titleI18n ?? { en: "Quiz", hi: "प्रश्नोत्तरी" },
+              },
+            };
+          }),
+    },
+    masteryRecord: {
+      findUnique: async ({
+        where,
+      }: {
+        where: { learnerProfileId_conceptKey: { learnerProfileId: string; conceptKey: string } };
+      }) =>
+        masteryRecords.get(
+          `${where.learnerProfileId_conceptKey.learnerProfileId}:${where.learnerProfileId_conceptKey.conceptKey}`
+        ) ?? null,
+      upsert: async ({
+        where,
+        update,
+        create,
+      }: {
+        where: { learnerProfileId_conceptKey: { learnerProfileId: string; conceptKey: string } };
+        update: Record<string, unknown>;
+        create: Record<string, unknown>;
+      }) => {
+        const key = `${where.learnerProfileId_conceptKey.learnerProfileId}:${where.learnerProfileId_conceptKey.conceptKey}`;
+        const existing = masteryRecords.get(key);
+        const next = existing
+          ? { ...existing, ...update, lastPracticedAt: new Date() }
+          : { id: randomUUID(), ...create, lastPracticedAt: new Date() };
+        masteryRecords.set(key, next);
+        return next;
+      },
+      findMany: async ({ where }: { where: { learnerProfileId: string } }) =>
+        Array.from(masteryRecords.values()).filter((r) => r.learnerProfileId === where.learnerProfileId),
+    },
   };
 
   const redisClient = {
@@ -936,5 +1034,92 @@ describe("Sprint 2 HTTP End-to-End Pipeline (CORS + Auth + Context Switcher)", (
     const pracBody = (await pracRes.json()) as { sourceLabel: string; questions: unknown[] };
     expect(pracBody.sourceLabel).toBe("AI-Generated Practice");
     expect(pracBody.questions).toHaveLength(2);
+
+    // 8. Sprint 6 Voice Tutor, Image Doubt Magic-Byte Safety, Assessments & Mastery Overview
+    const voiceRes = await fetch(`${baseUrl}/ai/voice`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${regBody.tokens.accessToken}`,
+      },
+      body: JSON.stringify({
+        transcript: "Why does the left ventricle have a thick wall?",
+        experienceSlug: "human-heart-cutaway",
+        selectedComponentId: "left_ventricle",
+        language: "en",
+      }),
+    });
+    expect(voiceRes.status).toBe(201);
+    const voiceBody = (await voiceRes.json()) as { replyText: string; provider: string };
+    expect(voiceBody.provider).toBe("mock");
+    expect(voiceBody.replyText.length).toBeGreaterThan(10);
+
+    // Invalid disguised file rejected with 400
+    const badImgRes = await fetch(`${baseUrl}/ai/image-doubt`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${regBody.tokens.accessToken}`,
+      },
+      body: JSON.stringify({
+        imageBase64: Buffer.from("fake script not an image payload").toString("base64"),
+      }),
+    });
+    expect(badImgRes.status).toBe(400);
+
+    // Valid PNG magic header accepted and analyzed
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    const okImgRes = await fetch(`${baseUrl}/ai/image-doubt`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${regBody.tokens.accessToken}`,
+      },
+      body: JSON.stringify({
+        imageBase64: `data:image/png;base64,${pngBytes.toString("base64")}`,
+        question: "Explain double circulation from this heart diagram",
+        language: "en",
+      }),
+    });
+    expect(okImgRes.status).toBe(201);
+    const okImgBody = (await okImgRes.json()) as { mimeType: string; exifStripped: boolean };
+    expect(okImgBody.mimeType).toBe("image/png");
+    expect(okImgBody.exifStripped).toBe(true);
+
+    // Assessments list + detail (must NOT expose correctIndex!) + submit attempt + mastery overview
+    const assessRes = await fetch(`${baseUrl}/assessments/human-heart-quiz?lang=en`);
+    expect(assessRes.status).toBe(200);
+    const assessBody = (await assessRes.json()) as {
+      id: string;
+      questions: Array<{ id: string; correctIndex?: number }>;
+    };
+    expect(assessBody.questions[0]?.correctIndex).toBeUndefined();
+
+    const submitRes = await fetch(`${baseUrl}/assessments/${assessBody.id}/attempts`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${regBody.tokens.accessToken}`,
+      },
+      body: JSON.stringify({
+        answers: assessBody.questions.map((q) => ({ questionId: q.id, selectedIndex: 0 })),
+        language: "en",
+      }),
+    });
+    expect(submitRes.status).toBe(201);
+    const submitBody = (await submitRes.json()) as { scorePercent: number; passed: boolean };
+    expect(submitBody.scorePercent).toBeGreaterThanOrEqual(60);
+    expect(submitBody.passed).toBe(true);
+
+    const masteryRes = await fetch(`${baseUrl}/mastery/me?lang=en`, {
+      headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
+    });
+    expect(masteryRes.status).toBe(200);
+    const masteryBody = (await masteryRes.json()) as {
+      assessmentsCompleted: number;
+      achievements: Array<{ id: string; unlocked: boolean }>;
+    };
+    expect(masteryBody.assessmentsCompleted).toBe(1);
+    expect(masteryBody.achievements.find((b) => b.id === "first-quiz")?.unlocked).toBe(true);
   });
 });

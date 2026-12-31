@@ -523,3 +523,128 @@ export type AiStreamEvent =
   | { type: "token"; text: string }
   | { type: "done"; message: AiMessageView; quota: AiQuotaStatus }
   | { type: "error"; code: string; message: string };
+
+export type AssessmentType = "LESSON_QUIZ" | "CHAPTER_CHECK" | "DIAGNOSTIC";
+export type QuestionType = "MCQ" | "TRUE_FALSE";
+
+export interface AssessmentSummary {
+  id: string;
+  slug: string;
+  lessonSlug: string | null;
+  experienceSlug: string | null;
+  subjectSlug: string;
+  contextType: LearningContextType;
+  assessmentType: AssessmentType;
+  title: string;
+  description: string;
+  passingPercent: number;
+  estimatedMinutes: number;
+  questionCount: number;
+}
+
+export interface QuestionView {
+  id: string;
+  questionKey: string;
+  conceptKey: string;
+  questionType: QuestionType;
+  prompt: string;
+  options: string[];
+  difficulty: DifficultyLevel;
+}
+
+export interface AssessmentDetailResponse extends AssessmentSummary {
+  questions: QuestionView[];
+}
+
+export interface ConceptFeedbackItem {
+  conceptKey: string;
+  conceptLabel: string;
+  correctCount: number;
+  totalCount: number;
+  accuracyPercent: number;
+  needsReview: boolean;
+  experienceSlug: string | null;
+}
+
+export interface QuestionReviewItem {
+  questionId: string;
+  conceptKey: string;
+  selectedIndex: number;
+  correctIndex: number;
+  isCorrect: boolean;
+  explanation: string;
+}
+
+export interface SubmitAssessmentResult {
+  attemptId: string;
+  assessmentId: string;
+  assessmentSlug: string;
+  scorePercent: number;
+  correctCount: number;
+  totalCount: number;
+  passed: boolean;
+  passingPercent: number;
+  reviews: QuestionReviewItem[];
+  conceptFeedback: ConceptFeedbackItem[];
+  lessonCompleted: boolean;
+}
+
+export interface MasteryRecordView {
+  conceptKey: string;
+  conceptLabel: string;
+  subjectSlug: string;
+  contextType: LearningContextType;
+  experienceSlug: string | null;
+  masteryScore: number;
+  attemptCount: number;
+  correctCount: number;
+  lastPracticedAt: string;
+}
+
+export interface AchievementBadge {
+  id: string;
+  title: string;
+  description: string;
+  unlocked: boolean;
+}
+
+export interface ProgressOverviewResponse {
+  overallMasteryPercent: number;
+  assessmentsCompleted: number;
+  averageScorePercent: number;
+  strongConceptsCount: number;
+  weakConcepts: MasteryRecordView[];
+  masteryRecords: MasteryRecordView[];
+  recentAttempts: Array<{
+    attemptId: string;
+    assessmentSlug: string;
+    assessmentTitle: string;
+    scorePercent: number;
+    passed: boolean;
+    submittedAt: string;
+  }>;
+  achievements: AchievementBadge[];
+}
+
+export interface VoiceTutorResponse {
+  provider: AiProviderId;
+  transcript: string;
+  replyText: string;
+  language: LanguageCode;
+  citations: AiCitation[];
+  toolCalls: AiToolTrace[];
+  safetyFlagged: boolean;
+  quota: AiQuotaStatus;
+}
+
+export interface ImageDoubtResponse {
+  provider: AiProviderId;
+  mimeType: "image/jpeg" | "image/png" | "image/webp";
+  byteSize: number;
+  exifStripped: boolean;
+  privacyNotice: string;
+  analysisText: string;
+  citations: AiCitation[];
+  safetyFlagged: boolean;
+  quota: AiQuotaStatus;
+}

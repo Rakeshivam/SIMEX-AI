@@ -19,6 +19,7 @@ import type {
   QualityTier,
 } from "@simex/types";
 import { AiTutorPanel } from "./AiTutorPanel";
+import { AssessmentQuizPanel } from "./AssessmentQuizPanel";
 import { SimexIcon } from "./SimexBrandVisuals";
 
 class WebGlErrorBoundary extends Component<
@@ -1316,46 +1317,62 @@ export function ExperiencePlayer3D({
             )}
 
             {activeTab === "quiz" && (
-              <div style={{ display: "grid", gap: 8, fontSize: 13 }}>
-                <div style={{ fontWeight: 700 }}>
-                  Quick Concept Check: {selectedComponent?.title ?? experience.title}
+              apiClient ? (
+                <AssessmentQuizPanel
+                  client={apiClient}
+                  language={language}
+                  isAuthenticated={isAuthenticated}
+                  lessonSlug={lesson.slug}
+                  experienceSlug={experience.slug}
+                  onRequestAuth={onRequestAuth}
+                  onCompleted={(res) => {
+                    if (res.passed) {
+                      setPercentComplete(100);
+                    }
+                  }}
+                />
+              ) : (
+                <div style={{ display: "grid", gap: 8, fontSize: 13 }}>
+                  <div style={{ fontWeight: 700 }}>
+                    Quick Concept Check: {selectedComponent?.title ?? experience.title}
+                  </div>
+                  <div style={{ color: SIMEX_COLORS_LIGHT.textSecondary }}>
+                    {experience.slug === "human-heart-cutaway"
+                      ? "Which chamber receives oxygenated blood and pumps it at high pressure into the Aortic Arch?"
+                      : `Which statement best describes ${selectedComponent?.title ?? "this 3D assembly"}?`}
+                  </div>
+                  {[
+                    selectedComponent?.summary ?? "Core functional component highlighted in the 3D scene.",
+                    "Only serves as passive outer protective insulation with no active role.",
+                  ].map((opt, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setQuizAnswer(idx);
+                        if (idx === 0) triggerSave(100, "COMPLETED");
+                      }}
+                      style={{
+                        textAlign: "left",
+                        padding: "8px 10px",
+                        borderRadius: 9,
+                        border: `1px solid ${
+                          quizAnswer === idx
+                            ? idx === 0
+                              ? SIMEX_COLORS_LIGHT.semanticSuccess
+                              : SIMEX_COLORS_LIGHT.semanticError
+                            : SIMEX_COLORS_LIGHT.borderSubtle
+                        }`,
+                        background: quizAnswer === idx ? (idx === 0 ? "#ECFDF5" : "#FEF2F2") : "#FFFFFF",
+                        fontSize: 12,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {opt}
+                    </button>
+                  ))}
                 </div>
-                <div style={{ color: SIMEX_COLORS_LIGHT.textSecondary }}>
-                  {experience.slug === "human-heart-cutaway"
-                    ? "Which chamber receives oxygenated blood and pumps it at high pressure into the Aortic Arch?"
-                    : `Which statement best describes ${selectedComponent?.title ?? "this 3D assembly"}?`}
-                </div>
-                {[
-                  selectedComponent?.summary ?? "Core functional component highlighted in the 3D scene.",
-                  "Only serves as passive outer protective insulation with no active role.",
-                ].map((opt, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      setQuizAnswer(idx);
-                      if (idx === 0) triggerSave(100, "COMPLETED");
-                    }}
-                    style={{
-                      textAlign: "left",
-                      padding: "8px 10px",
-                      borderRadius: 9,
-                      border: `1px solid ${
-                        quizAnswer === idx
-                          ? idx === 0
-                            ? SIMEX_COLORS_LIGHT.semanticSuccess
-                            : SIMEX_COLORS_LIGHT.semanticError
-                          : SIMEX_COLORS_LIGHT.borderSubtle
-                      }`,
-                      background: quizAnswer === idx ? (idx === 0 ? "#ECFDF5" : "#FEF2F2") : "#FFFFFF",
-                      fontSize: 12,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
+              )
             )}
           </div>
         </aside>

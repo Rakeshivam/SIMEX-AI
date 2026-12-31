@@ -6,6 +6,8 @@ import type {
   AiQuotaStatus,
   AiStreamEvent,
   ApiErrorEnvelope,
+  AssessmentDetailResponse,
+  AssessmentSummary,
   AssetDownloadUrlResponse,
   AuthSessionResponse,
   ConsentRecordSummary,
@@ -17,20 +19,26 @@ import type {
   ExperienceSummaryView,
   HealthCheckResponse,
   HomeRecommendationsResponse,
+  ImageDoubtResponse,
   LanguageCode,
   LearningContextSummary,
   LessonDetailResponse,
   LessonProgressResponse,
   OtpRequestResponse,
+  ProgressOverviewResponse,
   SubjectSummary,
+  SubmitAssessmentResult,
   UnifiedSearchResponse,
   UserProfileSummary,
+  VoiceTutorResponse,
 } from "@simex/types";
 import type {
   AiPracticeRequestInput,
   ConsentSubmissionInput,
   CreateAiConversationInput,
   CreateLearningContextInput,
+  ImageDoubtRequestInput,
+  ListAssessmentsQuery,
   ListCoursesQuery,
   ListExperiencesQuery,
   ListSubjectsQuery,
@@ -40,9 +48,11 @@ import type {
   RegisterRequestInput,
   SaveLessonProgressInput,
   SendAiMessageInput,
+  SubmitAssessmentAttemptInput,
   UnifiedSearchQuery,
   UpdateLearningContextInput,
   UpdateProfileInput,
+  VoiceTutorRequestInput,
 } from "@simex/validation";
 import { apiErrorEnvelopeSchema } from "@simex/validation";
 
@@ -445,5 +455,53 @@ export class SimexApiClient {
     } finally {
       reader.releaseLock();
     }
+  }
+
+  sendVoiceTutorTurn(input: VoiceTutorRequestInput): Promise<VoiceTutorResponse> {
+    return this.request<VoiceTutorResponse>("/ai/voice", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  submitImageDoubt(input: ImageDoubtRequestInput): Promise<ImageDoubtResponse> {
+    return this.request<ImageDoubtResponse>("/ai/image-doubt", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  listAssessments(query: Partial<ListAssessmentsQuery> = {}): Promise<AssessmentSummary[]> {
+    return this.request<AssessmentSummary[]>(
+      `/assessments${this.buildQuery({
+        contextType: query.contextType,
+        subjectSlug: query.subjectSlug,
+        lessonSlug: query.lessonSlug,
+        lang: query.lang,
+      })}`
+    );
+  }
+
+  getAssessmentDetail(idOrSlug: string, lang?: LanguageCode): Promise<AssessmentDetailResponse> {
+    return this.request<AssessmentDetailResponse>(
+      `/assessments/${encodeURIComponent(idOrSlug)}${this.buildQuery({ lang })}`
+    );
+  }
+
+  submitAssessmentAttempt(
+    assessmentId: string,
+    input: SubmitAssessmentAttemptInput
+  ): Promise<SubmitAssessmentResult> {
+    return this.request<SubmitAssessmentResult>(
+      `/assessments/${encodeURIComponent(assessmentId)}/attempts`,
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+      }
+    );
+  }
+
+  getMasteryOverview(lang?: LanguageCode): Promise<ProgressOverviewResponse> {
+    return this.request<ProgressOverviewResponse>(`/mastery/me${this.buildQuery({ lang })}`);
   }
 }

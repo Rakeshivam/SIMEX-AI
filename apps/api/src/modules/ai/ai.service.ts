@@ -1,4 +1,4 @@
-import { ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type {
   AiChatResponse,
   AiCitation,
@@ -9,15 +9,20 @@ import type {
   AiQuotaStatus,
   AiStreamEvent,
   AiToolTrace,
+  ImageDoubtResponse,
   LanguageCode,
+  VoiceTutorResponse,
 } from "@simex/types";
 import type {
   AiPracticeRequestInput,
   CreateAiConversationInput,
+  ImageDoubtRequestInput,
   SendAiMessageInput,
+  VoiceTutorRequestInput,
 } from "@simex/validation";
 import { PrismaService } from "../../infrastructure/prisma.service";
 import { CatalogService } from "../catalog/catalog.service";
+import { validateAndStripImageBase64 } from "./ai-media-safety.util";
 import { AiQuotaService } from "./ai-quota.service";
 import { AiSafetyService } from "./ai-safety.service";
 import { AiToolsService } from "./ai-tools.service";
@@ -434,6 +439,144 @@ export class AiService {
       provider: this.llmGateway.providerId,
       citations: toolCtx.retrievedChunks.map((c) => c.citation),
       questions,
+    };
+  }
+
+  async handleVoiceTurn(userId: string, input: VoiceTutorRequestInput): Promise<VoiceTutorResponse> {
+    const scope = await this.catalogService.resolveScope(userId, input.language);
+    const contextType = scope.contextType ?? "SCHOOL";
+    const quota = await this.quotaService.consume(userId);
+    const safety = this.safetyService.inspectInput(input.transcript, {
+      contextType,
+      language: scope.language,
+    });
+
+    if (!safety.allowed) {
+      return {
+        provider: this.llmGateway.providerId,
+        transcript: safety.sanitizedText,
+        replyText: safety.refusalMessage ?? "Request outside educational scope.",
+        language: scope.language,
+        citations: [],
+        toolCalls: [],
+        safetyFlagged: true,
+        quota,
+      };
+    }
+
+    const toolCtx = await this.toolsService.runContextTools({
+      query: safety.sanitizedText,
+      language: scope.language,
+      contextType,
+      experienceSlug: input.experienceSlug ?? null,
+      selectedComponentId: input.selectedComponentId ?? null,
+    });
+
+    const out = await this.llmGateway.generateAnswer({
+      userQuestion: safety.sanitizedText,
+      language: scope.language,
+      contextType,
+      selectedComponent: toolCtx.selectedComponent,
+      retrievedChunks: toolCtx.retrievedChunks,
+      modelTier: "FAST",
+    });
+
+    // Keep voice replies concise (max 3 spoken sentences) for smooth EN/HI TTS delivery
+    const spokenReply = out.text
+      .split(/(?<=[.!?।])\s+/)
+      .filter(Boolean)
+      .slice(0, 3)
+      .join(" ");
+
+    return {
+      provider: out.provider,
+      transcript: safety.sanitizedText,
+      replyText: spokenReply || out.text,
+      language: scope.language,
+      citations: toolCtx.retrievedChunks.map((c) => c.citation),
+      toolCalls: toolCtx.traces,
+      safetyFlagged: false,
+      quota,
+    };
+  }
+
+  async handleImageDoubt(userId: string, input: ImageDoubtRequestInput): Promise<ImageDoubtResponse> {
+    const scope = await this.catalogService.resolveScope(userId, input.language);
+    const contextType = scope.contextType ?? "SCHOOL";
+
+    let validated;
+    try {
+      validated = validateAndStripImageBase64(input.imageBase64);
+    } catch (err) {
+      throw new BadRequestException({
+        code: "INVALID_IMAGE_UPLOAD",
+        message: err instanceof Error ? err.message : "Invalid image upload.",
+      });
+    }
+
+    const quota = await this.quotaService.consume(userId);
+    const questionText =
+      input.question ??
+      (scope.language === "hi"
+        ? "इस पाठ्यपुस्तक आरेख या समीकरण को समझाइए।"
+        : "Explain this textbook diagram or equation step by step.");
+
+    const safety = this.safetyService.inspectInput(questionText, {
+      contextType,
+      language: scope.language,
+    });
+
+    const privacyNotice =
+      scope.language === "hi"
+        ? "गोपनीयता जांच पूर्ण: मेटाडेटा हटा दिया गया है। कृपया पहचान योग्य चेहरों या निजी जानकारी वाली तस्वीर अपलोड न करें।"
+        : "Privacy check passed: metadata stripped automatically. Do not upload photos containing identifiable faces or private IDs.";
+
+    if (!safety.allowed) {
+      return {
+        provider: this.llmGateway.providerId,
+        mimeType: validated.mimeType,
+        byteSize: validated.byteSize,
+        exifStripped: validated.exifStripped,
+        privacyNotice,
+        analysisText: safety.refusalMessage ?? "Request outside educational scope.",
+        citations: [],
+        safetyFlagged: true,
+        quota,
+      };
+    }
+
+    const toolCtx = await this.toolsService.runContextTools({
+      query: safety.sanitizedText,
+      language: scope.language,
+      contextType,
+      experienceSlug: input.experienceSlug ?? null,
+      selectedComponentId: input.selectedComponentId ?? null,
+    });
+
+    const out = await this.llmGateway.generateAnswer({
+      userQuestion: safety.sanitizedText,
+      language: scope.language,
+      contextType,
+      selectedComponent: toolCtx.selectedComponent,
+      retrievedChunks: toolCtx.retrievedChunks,
+      modelTier: "VISION",
+    });
+
+    const visionPrefix =
+      scope.language === "hi"
+        ? `स्थानीय विज़न परीक्षण (${validated.mimeType}, ${(validated.byteSize / 1024).toFixed(1)} KB, EXIF हटाया गया):\n`
+        : `Local Vision Dev Preview (${validated.mimeType}, ${(validated.byteSize / 1024).toFixed(1)} KB, EXIF stripped):\n`;
+
+    return {
+      provider: out.provider,
+      mimeType: validated.mimeType,
+      byteSize: validated.byteSize,
+      exifStripped: validated.exifStripped,
+      privacyNotice,
+      analysisText: `${visionPrefix}${out.text}`,
+      citations: toolCtx.retrievedChunks.map((c) => c.citation),
+      safetyFlagged: false,
+      quota,
     };
   }
 }

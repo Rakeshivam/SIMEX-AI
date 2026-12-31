@@ -9,6 +9,7 @@ import type {
   LanguageCode,
   LearningContextType,
   LessonDetailResponse,
+  ProgressOverviewResponse,
   SubjectSummary,
   UserProfileSummary,
 } from "@simex/types";
@@ -20,6 +21,7 @@ import {
   SIMEX_SPRINT3_COPY,
   SIMEX_SPRINT4_COPY,
   SIMEX_SPRINT5_COPY,
+  SIMEX_SPRINT6_COPY,
   formatContextBadgeLabel,
 } from "@simex/ui";
 import { normalizeLearnerIdentifier } from "@simex/validation";
@@ -112,6 +114,9 @@ export function MobileShell() {
   const [aiQuota, setAiQuota] = useState<AiQuotaStatus | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
 
+  // Sprint 6 Mastery Overview state
+  const [masteryOverview, setMasteryOverview] = useState<ProgressOverviewResponse | null>(null);
+
   const client = useMemo(
     () =>
       createMobileApiClient(
@@ -125,6 +130,7 @@ export function MobileShell() {
   const sprint3Copy = SIMEX_SPRINT3_COPY[language];
   const sprint4Copy = SIMEX_SPRINT4_COPY[language];
   const sprint5Copy = SIMEX_SPRINT5_COPY[language];
+  const sprint6Copy = SIMEX_SPRINT6_COPY[language];
   const activeContextType: LearningContextType =
     profile?.activeContext?.contextType ?? DEFAULT_WAVE_1_CONTEXT;
   const presets = getWave1ContextPresets(language);
@@ -702,12 +708,33 @@ export function MobileShell() {
                 </Text>
               </Pressable>
               <Text style={styles.cardMeta}>{sprint5Copy.groundedDisclaimer}</Text>
+              <Text style={styles.cardMeta}>{sprint6Copy.imagePrivacyHint}</Text>
             </View>
           </>
         )}
 
         {activeTab === "Profile" && (
           <>
+            {profile ? (
+              <View style={styles.card}>
+                <Text style={styles.sectionTitle}>{sprint6Copy.masteryTitle}</Text>
+                <Text style={styles.cardBody}>
+                  {sprint6Copy.overallMasteryLabel}: {masteryOverview?.overallMasteryPercent ?? 0}% ·{" "}
+                  {sprint6Copy.attemptsLabel}: {masteryOverview?.assessmentsCompleted ?? 0}
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    void client
+                      .getMasteryOverview(language)
+                      .then(setMasteryOverview)
+                      .catch(() => setFeedback("Run Sprint 6 migration 0005 & seed on apps/api."));
+                  }}
+                  style={styles.secondaryBtn}
+                >
+                  <Text style={styles.secondaryBtnText}>{sprint6Copy.navProgress}</Text>
+                </Pressable>
+              </View>
+            ) : null}
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>{sprint2Copy.contextSwitcherTitle}</Text>
               <View style={styles.presetList}>

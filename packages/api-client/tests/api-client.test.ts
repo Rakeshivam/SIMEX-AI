@@ -149,4 +149,36 @@ describe("@simex/api-client", () => {
 
     expect(seen).toEqual(["META:mock", "Left ", "ventricle"]);
   });
+
+  it("calls Sprint 6 voice, image-doubt, assessments, and mastery endpoints cleanly", async () => {
+    const calls: Array<{ url: string; method: string }> = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      calls.push({ url: String(input), method: init?.method ?? "GET" });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    const client = new SimexApiClient({
+      baseUrl: "http://localhost:4000/v1",
+      getAccessToken: () => "jwt-token",
+      fetchImpl: mockFetch,
+    });
+
+    await client.sendVoiceTutorTurn({ transcript: "What is double circulation?", language: "en" });
+    await client.submitImageDoubt({ imageBase64: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA" });
+    await client.listAssessments({ contextType: "SCHOOL", lang: "hi" });
+    await client.getAssessmentDetail("human-heart-quiz", "en");
+    await client.submitAssessmentAttempt("assess-1", {
+      answers: [{ questionId: "11111111-1111-4111-8111-111111111111", selectedIndex: 0 }],
+    });
+    await client.getMasteryOverview("hi");
+
+    expect(calls).toEqual([
+      { url: "http://localhost:4000/v1/ai/voice", method: "POST" },
+      { url: "http://localhost:4000/v1/ai/image-doubt", method: "POST" },
+      { url: "http://localhost:4000/v1/assessments?contextType=SCHOOL&lang=hi", method: "GET" },
+      { url: "http://localhost:4000/v1/assessments/human-heart-quiz?lang=en", method: "GET" },
+      { url: "http://localhost:4000/v1/assessments/assess-1/attempts", method: "POST" },
+      { url: "http://localhost:4000/v1/mastery/me?lang=hi", method: "GET" },
+    ]);
+  });
 });

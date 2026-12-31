@@ -154,7 +154,9 @@ model LearnerProfile {
   activeContext  LearningContext?   @relation("ActiveLearningContext", fields: [activeContextId], references: [id], onDelete: SetNull)
   enrollments     Enrollment[]
   lessonProgress  LearningProgress[]
-  aiConversations AIConversation[]
+  aiConversations    AIConversation[]
+  assessmentAttempts AssessmentAttempt[]
+  masteryRecords     MasteryRecord[]
 
   @@index([userId])
   @@map("LearnerProfiles")
@@ -487,4 +489,99 @@ model ExperienceAsset {
 
   @@unique([experienceId, assetVersionId, role])
   @@map("ExperienceAssets")
+}
+
+enum AssessmentType {
+  LESSON_QUIZ
+  CHAPTER_CHECK
+  DIAGNOSTIC
+}
+
+enum QuestionType {
+  MCQ
+  TRUE_FALSE
+}
+
+model Assessment {
+  id               String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug             String              @unique
+  lessonSlug       String?             @map("lesson_slug")
+  experienceSlug   String?             @map("experience_slug")
+  subjectSlug      String              @map("subject_slug")
+  contextType      LearningContextType @map("context_type")
+  assessmentType   AssessmentType      @default(LESSON_QUIZ) @map("assessment_type")
+  titleI18n        Json                @map("title_i18n")
+  descriptionI18n  Json                @map("description_i18n")
+  passingPercent   Int                 @default(60) @map("passing_percent")
+  estimatedMinutes Int                 @default(5) @map("estimated_minutes")
+  status           ContentStatus       @default(PUBLISHED)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  questions Question[]
+  attempts  AssessmentAttempt[]
+
+  @@index([contextType, subjectSlug, status])
+  @@index([lessonSlug])
+  @@map("Assessments")
+}
+
+model Question {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assessmentId    String          @map("assessment_id") @db.Uuid
+  questionKey     String          @map("question_key")
+  conceptKey      String          @map("concept_key")
+  questionType    QuestionType    @default(MCQ) @map("question_type")
+  promptI18n      Json            @map("prompt_i18n")
+  optionsI18n     Json            @map("options_i18n")
+  correctIndex    Int             @map("correct_index")
+  explanationI18n Json            @map("explanation_i18n")
+  difficulty      DifficultyLevel @default(BEGINNER)
+  sortOrder       Int             @default(0) @map("sort_order")
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentId, questionKey])
+  @@index([assessmentId, sortOrder])
+  @@map("Questions")
+}
+
+model AssessmentAttempt {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  assessmentId        String   @map("assessment_id") @db.Uuid
+  learnerProfileId    String   @map("learner_profile_id") @db.Uuid
+  scorePercent        Int      @map("score_percent")
+  correctCount        Int      @map("correct_count")
+  totalCount          Int      @map("total_count")
+  passed              Boolean
+  answersJson         Json     @map("answers_json")
+  conceptFeedbackJson Json     @map("concept_feedback_json")
+  submittedAt         DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+
+  assessment     Assessment     @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  learnerProfile LearnerProfile @relation(fields: [learnerProfileId], references: [id], onDelete: Cascade)
+
+  @@index([learnerProfileId, submittedAt])
+  @@index([assessmentId, learnerProfileId])
+  @@map("AssessmentAttempts")
+}
+
+model MasteryRecord {
+  id               String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  learnerProfileId String              @map("learner_profile_id") @db.Uuid
+  conceptKey       String              @map("concept_key")
+  conceptLabelI18n Json                @map("concept_label_i18n")
+  subjectSlug      String              @map("subject_slug")
+  contextType      LearningContextType @map("context_type")
+  experienceSlug   String?             @map("experience_slug")
+  masteryScore     Int                 @map("mastery_score")
+  attemptCount     Int                 @default(0) @map("attempt_count")
+  correctCount     Int                 @default(0) @map("correct_count")
+  lastPracticedAt  DateTime            @default(now()) @map("last_practiced_at") @db.Timestamptz(6)
+
+  learnerProfile LearnerProfile @relation(fields: [learnerProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([learnerProfileId, conceptKey])
+  @@index([learnerProfileId, subjectSlug])
+  @@map("MasteryRecords")
 }
