@@ -419,3 +419,80 @@ export const SIMEX_SPRINT6_COPY: Record<
     imagePrivacyHint: "कृपया चेहरों या निजी जानकारी वाली तस्वीर न भेजें। चित्र से अतिरिक्त डेटा हटा दिया जाता है।",
   },
 };
+
+export const SIMEX_SPRINT7_8_COPY: Record<
+  LanguageCode,
+  {
+    viewInArButton: string;
+    arIntroTitle: string;
+    arIntroBody: string;
+    arPrivacyBadge: string;
+    allowCameraButton: string;
+    denyCameraButton: string;
+    permissionDeniedTitle: string;
+    permissionDeniedBody: string;
+    unsupportedTitle: string;
+    unsupportedBody: string;
+    scanningPrompt: string;
+    readyToPlacePrompt: string;
+    placedHint: string;
+    lowLightCoaching: string;
+    motionCoaching: string;
+    featuresCoaching: string;
+    trackingLostPrompt: string;
+    resetPlacementButton: string;
+    switchTo3dButton: string;
+    finishArButton: string;
+    webHandoffTitle: string;
+    webHandoffBody: string;
+  }
+> = {
+  en: {
+    viewInArButton: "View in Desk AR",
+    arIntroTitle: "Markerless AR Placement",
+    arIntroBody: "Scan a flat, well-lit desk or floor to place and explore this model at real scale. No markers required.",
+    arPrivacyBadge: "On-device tracking only · Camera frames are never uploaded",
+    allowCameraButton: "Allow Camera & Check AR",
+    denyCameraButton: "Not Now (Use 3D)",
+    permissionDeniedTitle: "Camera Permission Needed",
+    permissionDeniedBody: "Enable camera access in device settings for Desk AR, or continue smoothly in Interactive 3D mode.",
+    unsupportedTitle: "AR Unavailable on This Device",
+    unsupportedBody: "Your device does not report ARCore/ARKit support. SIMEX AI switches seamlessly to Interactive 3D mode.",
+    scanningPrompt: "Move your phone slowly over a textured flat surface...",
+    readyToPlacePrompt: "Surface detected! Tap to place the 3D model.",
+    placedHint: "Pinch to scale, drag to rotate, and tap any component pin to ask AI.",
+    lowLightCoaching: "Try brighter lighting so the surface stays clearly visible.",
+    motionCoaching: "Move your phone slightly slower for steady tracking.",
+    featuresCoaching: "Point at a patterned desk or book rather than a blank white surface.",
+    trackingLostPrompt: "Tracking paused — hold steady to relocalize or reset placement.",
+    resetPlacementButton: "Reset Position",
+    switchTo3dButton: "Switch to 3D Mode",
+    finishArButton: "Complete AR Session",
+    webHandoffTitle: "Try on Your Desk with Mobile AR",
+    webHandoffBody: "Open this exact lesson in SIMEX AI Mobile on an ARCore (Android) or ARKit (iOS) phone for markerless desk placement.",
+  },
+  hi: {
+    viewInArButton: "डेस्क पर देखें",
+    arIntroTitle: "बिना मार्कर वाला संवर्धित अनुभव",
+    arIntroBody: "अच्छी रोशनी वाली समतल मेज़ को स्कैन करके इस मॉडल को वास्तविक आकार में देखें। किसी कार्ड की आवश्यकता नहीं है।",
+    arPrivacyBadge: "केवल आपके फ़ोन पर प्रोसेसिंग · कैमरा वीडियो कभी अपलोड नहीं होता",
+    allowCameraButton: "कैमरा अनुमति दें और जांचें",
+    denyCameraButton: "अभी नहीं (सामान्य मॉडल)",
+    permissionDeniedTitle: "कैमरा अनुमति आवश्यक है",
+    permissionDeniedBody: "इस अनुभव के लिए सेटिंग्स में कैमरा अनुमति दें, या सामान्य त्रिविमीय मोड में पढ़ाई जारी रखें।",
+    unsupportedTitle: "इस डिवाइस पर यह सुविधा उपलब्ध नहीं है",
+    unsupportedBody: "आपका फ़ोन इस कैमरा ट्रैकिंग का समर्थन नहीं करता। आप बिना रुकावट सामान्य त्रिविमीय मॉडल देख सकते हैं।",
+    scanningPrompt: "फ़ोन को समतल और साफ़ रोशनी वाली मेज़ पर धीरे-धीरे घुमाएं...",
+    readyToPlacePrompt: "सतह मिल गई! मॉडल रखने के लिए टैप करें।",
+    placedHint: "आकार बदलने के लिए पिंच करें, घुमाएं और किसी भी भाग को चुनकर ट्यूटर से पूछें।",
+    lowLightCoaching: "बेहतर पहचान के लिए कमरे की रोशनी थोड़ी बढ़ाएं।",
+    motionCoaching: "स्थिर चित्र के लिए फ़ोन को थोड़ा धीरे हिलाएं।",
+    featuresCoaching: "बिल्कुल सादी सफेद सतह की बजाय किताब या मेज़ की ओर कैमरा करें।",
+    trackingLostPrompt: "ट्रैकिंग रुक गई है — पुनः स्थिर करने के लिए फ़ोन रोकें या स्थान रीसेट करें।",
+    resetPlacementButton: "स्थान रीसेट करें",
+    switchTo3dButton: "सामान्य मॉडल पर जाएं",
+    finishArButton: "सत्र पूर्ण करें",
+    webHandoffTitle: "मोबाइल पर अपनी मेज़ पर देखें",
+    webHandoffBody: "समर्थित मोबाइल फ़ोन पर यह पाठ खोलकर इस वैज्ञानिक मॉडल को अपने कमरे में रखकर समझें।",
+  },
+};

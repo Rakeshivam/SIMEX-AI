@@ -648,3 +648,30 @@ export interface ImageDoubtResponse {
   safetyFlagged: boolean;
   quota: AiQuotaStatus;
 }
+
+export type ArPlatform = "ANDROID" | "IOS" | "WEB_HANDOFF";
+export type ArTrackingState = "SCANNING" | "TRACKING" | "LIMITED" | "LOST";
+export type ArSessionOutcome = "ACTIVE" | "COMPLETED" | "FALLBACK_3D" | "PERMISSION_DENIED" | "UNSUPPORTED" | "ERROR";
+
+export interface ArCapabilityStatus {
+  platform: ArPlatform;
+  supported: boolean;
+  reasonCode: "SUPPORTED" | "MISSING_ARCORE" | "ARKIT_UNSUPPORTED" | "WEB_NO_NATIVE_AR" | "EMULATOR_ONLY";
+  recommendedFallback: "UNITY_AR" | "INTERACTIVE_3D";
+}
+
+export interface ArSessionView {
+  id: string;
+  experienceSlug: string;
+  platform: ArPlatform;
+  deviceTier: "LOW" | "MEDIUM" | "HIGH";
+  arSupported: boolean;
+  fallbackTo3d: boolean;
+  outcome: ArSessionOutcome;
+  planesDetected: number;
+  componentsSelectedCount: number;
+  durationSeconds: number;
+  trackingFailureReasons: string[];
+  startedAt: string;
+  endedAt: string | null;
+}

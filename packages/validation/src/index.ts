@@ -304,6 +304,29 @@ export const imageDoubtRequestSchema = z.object({
   language: languageCodeSchema.optional(),
 });
 
+export const createArSessionSchema = z.object({
+  experienceSlug: z.string().trim().min(1).max(100),
+  platform: z.enum(["ANDROID", "IOS", "WEB_HANDOFF"]),
+  deviceTier: z.enum(["LOW", "MEDIUM", "HIGH"]).default("MEDIUM"),
+  arSupported: z.boolean(),
+  fallbackTo3d: z.boolean().default(false),
+  outcome: z
+    .enum(["ACTIVE", "COMPLETED", "FALLBACK_3D", "PERMISSION_DENIED", "UNSUPPORTED", "ERROR"])
+    .default("ACTIVE"),
+  trackingFailureReasons: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
+});
+
+export const completeArSessionSchema = z.object({
+  outcome: z.enum(["COMPLETED", "FALLBACK_3D", "PERMISSION_DENIED", "UNSUPPORTED", "ERROR"]),
+  fallbackTo3d: z.boolean().optional(),
+  planesDetected: z.number().int().min(0).max(500).default(0),
+  componentsSelectedCount: z.number().int().min(0).max(200).default(0),
+  durationSeconds: z.number().int().min(0).max(7200).default(0),
+  trackingFailureReasons: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
+});
+
+export type CreateArSessionInput = z.infer<typeof createArSessionSchema>;
+export type CompleteArSessionInput = z.infer<typeof completeArSessionSchema>;
 export type ListAssessmentsQuery = z.infer<typeof listAssessmentsQuerySchema>;
 export type SubmitAssessmentAttemptInput = z.infer<typeof submitAssessmentAttemptSchema>;
 export type VoiceTutorRequestInput = z.infer<typeof voiceTutorRequestSchema>;

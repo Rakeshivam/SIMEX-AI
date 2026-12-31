@@ -1,0 +1,9 @@
+<linker>
+  <!-- Preserve SIMEX AI bridge DTOs and glTFast loaders from Managed Code Stripping -->
+  <assembly fullname="Assembly-CSharp">
+    <type fullname="SimexAi.Ar.*" preserve="all" />
+  </assembly>
+  <assembly fullname="glTFast" preserve="all" />
+  <assembly fullname="Draco" preserve="all" />
+  <assembly fullname="Ktx" preserve="all" />
+</linker>

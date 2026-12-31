@@ -181,4 +181,38 @@ describe("@simex/api-client", () => {
       { url: "http://localhost:4000/v1/mastery/me?lang=hi", method: "GET" },
     ]);
   });
+
+  it("calls Sprint 7-8 AR session telemetry endpoints cleanly (metadata only)", async () => {
+    const calls: Array<{ url: string; method: string }> = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      calls.push({ url: String(input), method: init?.method ?? "GET" });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+    const client = new SimexApiClient({
+      baseUrl: "http://localhost:4000/v1",
+      getAccessToken: () => "jwt-token",
+      fetchImpl: mockFetch,
+    });
+    await client.createArSession({
+      experienceSlug: "human-heart-cutaway",
+      platform: "ANDROID",
+      deviceTier: "LOW",
+      arSupported: true,
+      fallbackTo3d: false,
+      outcome: "ACTIVE",
+    });
+    await client.completeArSession("ar-1", {
+      outcome: "COMPLETED",
+      planesDetected: 2,
+      componentsSelectedCount: 3,
+      durationSeconds: 65,
+    });
+    await client.getMyArSessions();
+
+    expect(calls).toEqual([
+      { url: "http://localhost:4000/v1/ar-sessions", method: "POST" },
+      { url: "http://localhost:4000/v1/ar-sessions/ar-1/complete", method: "PATCH" },
+      { url: "http://localhost:4000/v1/ar-sessions/me", method: "GET" },
+    ]);
+  });
 });

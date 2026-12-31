@@ -13,6 +13,7 @@ describe("@simex/mobile Sprint 2 shell & onboarding", () => {
   it("configures Expo Development Build (expo-dev-client) and on-device AR camera permission copy", () => {
     expect(appConfig.expo.name).toBe("SIMEX AI");
     expect(appConfig.expo.plugins).toContain("expo-dev-client");
+    expect(appConfig.expo.plugins).toContain("../../ar/native-bridge/app.plugin.js");
     expect(appConfig.expo.ios.infoPlist.NSCameraUsageDescription).toContain("never uploaded");
   });
 

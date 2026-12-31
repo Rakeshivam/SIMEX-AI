@@ -105,6 +105,7 @@ describe("@simex/web Figma W02/W03 & Sprint 4 3D Player", () => {
     expect(html).toContain("Visible Layers");
     expect(html).toContain("Left Ventricle");
     expect(html).toContain("Save State");
+    expect(html).toContain("View in Desk AR");
   });
 
   it("renders Sprint 5 AiTutorPanel cleanly in English and Hindi with local mock gateway notice", () => {

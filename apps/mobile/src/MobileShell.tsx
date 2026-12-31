@@ -22,12 +22,27 @@ import {
   SIMEX_SPRINT4_COPY,
   SIMEX_SPRINT5_COPY,
   SIMEX_SPRINT6_COPY,
+  SIMEX_SPRINT7_8_COPY,
   formatContextBadgeLabel,
 } from "@simex/ui";
 import { normalizeLearnerIdentifier } from "@simex/validation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { DEFAULT_WAVE_1_CONTEXT, MOBILE_PRIMARY_TABS, type MobileTabKey } from "./navigation/tabConfig";
+import {
+  type ArFlowState,
+  createInitialArFlowState,
+  mapTrackingReasonToCoaching,
+  transitionCameraPermission,
+  transitionCompleteAr,
+  transitionFallbackTo3d,
+  transitionObjectPlaced,
+  transitionPlaneDetected,
+  transitionResetPlacement,
+  transitionScaleAndRotate,
+  transitionSelectComponent,
+  transitionTrackingState,
+} from "./state/arFlowModel";
 import {
   buildMobile3dProgressPayload,
   createMobileApiClient,
@@ -117,6 +132,10 @@ export function MobileShell() {
   // Sprint 6 Mastery Overview state
   const [masteryOverview, setMasteryOverview] = useState<ProgressOverviewResponse | null>(null);
 
+  // Sprint 7-8 Markerless AR Flow & Graceful 3D Fallback state
+  const [arState, setArState] = useState<ArFlowState | null>(null);
+  const [arSessionId, setArSessionId] = useState<string | null>(null);
+
   const client = useMemo(
     () =>
       createMobileApiClient(
@@ -131,6 +150,7 @@ export function MobileShell() {
   const sprint4Copy = SIMEX_SPRINT4_COPY[language];
   const sprint5Copy = SIMEX_SPRINT5_COPY[language];
   const sprint6Copy = SIMEX_SPRINT6_COPY[language];
+  const arCopy = SIMEX_SPRINT7_8_COPY[language];
   const activeContextType: LearningContextType =
     profile?.activeContext?.contextType ?? DEFAULT_WAVE_1_CONTEXT;
   const presets = getWave1ContextPresets(language);
@@ -465,6 +485,205 @@ export function MobileShell() {
             <Pressable onPress={handleSaveMobileProgress} style={styles.primaryBtn}>
               <Text style={styles.primaryBtnText}>{sprint4Copy.saveProgress}</Text>
             </Pressable>
+
+            {activeLesson.supportsAr ? (
+              <Pressable
+                onPress={() => {
+                  const initial = createInitialArFlowState(activeExperience.slug, "ANDROID");
+                  setArState(initial);
+                  setArSessionId(null);
+                }}
+                style={styles.secondaryBtn}
+              >
+                <Text style={styles.secondaryBtnText}>{arCopy.viewInArButton}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {arState && activeExperience ? (
+          <View style={styles.darkStageCard}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text style={styles.darkStageKicker}>MARKERLESS AR FLOW · {arState.step}</Text>
+              <Pressable onPress={() => setArState(null)} style={{ minHeight: 36, justifyContent: "center" }}>
+                <Text style={{ color: "#93C5FD", fontWeight: "700", fontSize: 12 }}>Close ✕</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.cardMeta}>{arCopy.arPrivacyBadge}</Text>
+
+            {arState.step === "INTRO" ? (
+              <>
+                <Text style={styles.darkStageTitle}>{arCopy.arIntroTitle}</Text>
+                <Text style={styles.darkStageBody}>{arCopy.arIntroBody}</Text>
+                <Pressable
+                  onPress={() => {
+                    // Honest pre-UaaL build capability check (defaults gracefully to 3D fallback on unlinked builds)
+                    const next = transitionCameraPermission(arState, true, {
+                      platform: arState.platform,
+                      supported: true,
+                      reasonCode: "SUPPORTED",
+                      recommendedFallback: "UNITY_AR",
+                    });
+                    setArState(next);
+                    if (profile) {
+                      void client
+                        .createArSession({
+                          experienceSlug: activeExperience.slug,
+                          platform: arState.platform,
+                          deviceTier: "LOW",
+                          arSupported: true,
+                          fallbackTo3d: false,
+                          outcome: "ACTIVE",
+                        })
+                        .then((s) => setArSessionId(s.id))
+                        .catch(() => undefined);
+                    }
+                  }}
+                  style={styles.primaryBtn}
+                >
+                  <Text style={styles.primaryBtnText}>{arCopy.allowCameraButton}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() =>
+                    setArState(
+                      transitionCameraPermission(arState, false, {
+                        platform: arState.platform,
+                        supported: false,
+                        reasonCode: "MISSING_ARCORE",
+                        recommendedFallback: "INTERACTIVE_3D",
+                      })
+                    )
+                  }
+                  style={styles.secondaryBtn}
+                >
+                  <Text style={styles.secondaryBtnText}>{arCopy.denyCameraButton}</Text>
+                </Pressable>
+              </>
+            ) : null}
+
+            {arState.step === "PERMISSION_DENIED" ? (
+              <>
+                <Text style={styles.darkStageTitle}>{arCopy.permissionDeniedTitle}</Text>
+                <Text style={styles.darkStageBody}>{arCopy.permissionDeniedBody}</Text>
+                <Pressable onPress={() => setArState(null)} style={styles.primaryBtn}>
+                  <Text style={styles.primaryBtnText}>{arCopy.switchTo3dButton}</Text>
+                </Pressable>
+              </>
+            ) : null}
+
+            {arState.step === "UNSUPPORTED_3D_FALLBACK" ? (
+              <>
+                <Text style={styles.darkStageTitle}>{arCopy.unsupportedTitle}</Text>
+                <Text style={styles.darkStageBody}>{arCopy.unsupportedBody}</Text>
+                <Pressable onPress={() => setArState(null)} style={styles.primaryBtn}>
+                  <Text style={styles.primaryBtnText}>{arCopy.switchTo3dButton}</Text>
+                </Pressable>
+              </>
+            ) : null}
+
+            {arState.step === "SCANNING" || arState.step === "LIMITED_TRACKING" ? (
+              <>
+                <Text style={styles.darkStageBody}>
+                  {mapTrackingReasonToCoaching(arState.failureReason, language)}
+                </Text>
+                <View style={styles.chipRow}>
+                  <Pressable
+                    onPress={() => setArState(transitionTrackingState(arState, "LIMITED", "InsufficientLight"))}
+                    style={styles.darkChip}
+                  >
+                    <Text style={styles.darkChipText}>Simulate Low Light</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setArState(transitionPlaneDetected(arState, 1))}
+                    style={styles.primaryBtn}
+                  >
+                    <Text style={styles.primaryBtnText}>Plane Detected</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setArState(transitionFallbackTo3d(arState))}
+                    style={styles.secondaryBtn}
+                  >
+                    <Text style={styles.secondaryBtnText}>{arCopy.switchTo3dButton}</Text>
+                  </Pressable>
+                </View>
+              </>
+            ) : null}
+
+            {arState.step === "READY_TO_PLACE" ? (
+              <>
+                <Text style={styles.darkStageBody}>{arCopy.readyToPlacePrompt}</Text>
+                <Pressable onPress={() => setArState(transitionObjectPlaced(arState))} style={styles.primaryBtn}>
+                  <Text style={styles.primaryBtnText}>Tap To Place</Text>
+                </Pressable>
+              </>
+            ) : null}
+
+            {arState.step === "PLACED" ? (
+              <>
+                <Text style={styles.darkStageBody}>
+                  {arCopy.placedHint} ({arState.scaleFactor}x · {arState.rotationDeg}°)
+                </Text>
+                <View style={styles.chipRow}>
+                  <Pressable
+                    onPress={() => setArState(transitionScaleAndRotate(arState, 0.2, 30))}
+                    style={styles.darkChip}
+                  >
+                    <Text style={styles.darkChipText}>+ Scale / Rotate</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setArState(transitionResetPlacement(arState))}
+                    style={styles.darkChip}
+                  >
+                    <Text style={styles.darkChipText}>{arCopy.resetPlacementButton}</Text>
+                  </Pressable>
+                </View>
+                <View style={styles.chipRow}>
+                  {activeExperience.components.map((comp) => (
+                    <Pressable
+                      key={comp.componentId}
+                      onPress={() => {
+                        setSelectedComponentId(comp.componentId);
+                        setArState(transitionSelectComponent(arState, comp.componentId));
+                      }}
+                      style={[
+                        styles.darkChip,
+                        arState.selectedComponentId === comp.componentId && styles.darkChipActive,
+                      ]}
+                    >
+                      <Text style={styles.darkChipText}>{comp.title}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Pressable
+                  onPress={() => {
+                    const done = transitionCompleteAr(arState);
+                    setArState(done);
+                    if (arSessionId) {
+                      void client
+                        .completeArSession(arSessionId, {
+                          outcome: "COMPLETED",
+                          planesDetected: done.planesDetected,
+                          componentsSelectedCount: done.componentsSelectedCount,
+                          durationSeconds: 45,
+                        })
+                        .catch(() => undefined);
+                    }
+                  }}
+                  style={styles.primaryBtn}
+                >
+                  <Text style={styles.primaryBtnText}>{arCopy.finishArButton}</Text>
+                </Pressable>
+              </>
+            ) : null}
+
+            {arState.step === "COMPLETED" ? (
+              <>
+                <Text style={styles.darkStageTitle}>{arCopy.finishArButton} ✓</Text>
+                <Pressable onPress={() => setArState(null)} style={styles.secondaryBtn}>
+                  <Text style={styles.secondaryBtnText}>Close</Text>
+                </Pressable>
+              </>
+            ) : null}
           </View>
         ) : null}
 

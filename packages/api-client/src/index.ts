@@ -6,6 +6,7 @@ import type {
   AiQuotaStatus,
   AiStreamEvent,
   ApiErrorEnvelope,
+  ArSessionView,
   AssessmentDetailResponse,
   AssessmentSummary,
   AssetDownloadUrlResponse,
@@ -34,8 +35,10 @@ import type {
 } from "@simex/types";
 import type {
   AiPracticeRequestInput,
+  CompleteArSessionInput,
   ConsentSubmissionInput,
   CreateAiConversationInput,
+  CreateArSessionInput,
   CreateLearningContextInput,
   ImageDoubtRequestInput,
   ListAssessmentsQuery,
@@ -503,5 +506,23 @@ export class SimexApiClient {
 
   getMasteryOverview(lang?: LanguageCode): Promise<ProgressOverviewResponse> {
     return this.request<ProgressOverviewResponse>(`/mastery/me${this.buildQuery({ lang })}`);
+  }
+
+  createArSession(input: CreateArSessionInput): Promise<ArSessionView> {
+    return this.request<ArSessionView>("/ar-sessions", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  completeArSession(sessionId: string, input: CompleteArSessionInput): Promise<ArSessionView> {
+    return this.request<ArSessionView>(`/ar-sessions/${encodeURIComponent(sessionId)}/complete`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    });
+  }
+
+  getMyArSessions(): Promise<ArSessionView[]> {
+    return this.request<ArSessionView[]>("/ar-sessions/me");
   }
 }

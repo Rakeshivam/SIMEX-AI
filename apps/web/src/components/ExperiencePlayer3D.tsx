@@ -9,6 +9,7 @@ import {
   SIMEX_COLORS_LIGHT,
   SIMEX_SHADOWS,
   SIMEX_SPRINT4_COPY,
+  SIMEX_SPRINT7_8_COPY,
 } from "@simex/ui";
 import type { SimexApiClient } from "@simex/api-client";
 import type {
@@ -607,7 +608,9 @@ export function ExperiencePlayer3D({
   onClose,
 }: ExperiencePlayer3DProps) {
   const copy = SIMEX_SPRINT4_COPY[language];
+  const arCopy = SIMEX_SPRINT7_8_COPY[language];
   const savedState = lesson.progress?.lastPositionState ?? null;
+  const [showArHandoff, setShowArHandoff] = useState(false);
 
   const [mounted, setMounted] = useState(false);
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(
@@ -886,20 +889,59 @@ export function ExperiencePlayer3D({
             </div>
 
             {lesson.supportsAr && (
-              <span
+              <button
+                type="button"
+                onClick={() => setShowArHandoff((prev) => !prev)}
                 style={{
                   fontSize: 11,
-                  color: "#93C5FD",
+                  fontWeight: 700,
+                  color: "#DBEAFE",
+                  background: "rgba(65, 105, 225, 0.25)",
+                  border: "1px solid rgba(147, 197, 253, 0.4)",
+                  borderRadius: 999,
+                  padding: "4px 10px",
+                  cursor: "pointer",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 5,
                 }}
               >
                 <SimexIcon name="ar" size={14} color="#93C5FD" />
-                <span>{copy.arMobileNotice}</span>
-              </span>
+                <span>{arCopy.viewInArButton}</span>
+              </button>
             )}
           </div>
+
+          {showArHandoff && lesson.supportsAr && (
+            <div
+              style={{
+                padding: "12px 14px",
+                background: "rgba(30, 41, 59, 0.94)",
+                borderBottom: "1px solid rgba(147, 197, 253, 0.25)",
+                color: "#F1F5F9",
+                fontSize: 12,
+                display: "grid",
+                gap: 6,
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <strong>{arCopy.webHandoffTitle}</strong>
+                <button
+                  type="button"
+                  onClick={() => setShowArHandoff(false)}
+                  style={{ border: "none", background: "transparent", color: "#93C5FD", cursor: "pointer", fontWeight: 700 }}
+                >
+                  ✕
+                </button>
+              </div>
+              <div style={{ color: "#CBD5E1", lineHeight: 1.45 }}>{arCopy.webHandoffBody}</div>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", fontSize: 11, color: "#93C5FD" }}>
+                <span>Scale: {experience.arPlacementConfig?.physicalScaleMeters ?? 0.18}m</span>
+                <span>Surface: {(experience.arPlacementConfig?.supportedSurfaces ?? ["HORIZONTAL"]).join(", ")}</span>
+                <span>{arCopy.arPrivacyBadge}</span>
+              </div>
+            </div>
+          )}
 
           {/* Real R3F / Three.js Viewport */}
           <div style={{ position: "relative", height: 440, width: "100%" }}>

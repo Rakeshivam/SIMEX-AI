@@ -8,6 +8,7 @@ import {
   SIMEX_SPRINT4_COPY,
   SIMEX_SPRINT5_COPY,
   SIMEX_SPRINT6_COPY,
+  SIMEX_SPRINT7_8_COPY,
   formatContextBadgeLabel,
   getThemeTokens,
   resolveWaveStatus,
@@ -40,5 +41,8 @@ describe("@simex/ui", () => {
     expect(/[A-Za-z]/.test(SIMEX_SPRINT6_COPY.hi.submitQuiz)).toBe(false);
     expect(/[A-Za-z]/.test(SIMEX_SPRINT6_COPY.hi.voiceButton)).toBe(false);
     expect(/[A-Za-z]/.test(SIMEX_SPRINT6_COPY.hi.imageUploadButton)).toBe(false);
+    expect(/[A-Za-z]/.test(SIMEX_SPRINT7_8_COPY.hi.viewInArButton)).toBe(false);
+    expect(/[A-Za-z]/.test(SIMEX_SPRINT7_8_COPY.hi.arPrivacyBadge)).toBe(false);
+    expect(/[A-Za-z]/.test(SIMEX_SPRINT7_8_COPY.hi.unsupportedTitle)).toBe(false);
   });
 });

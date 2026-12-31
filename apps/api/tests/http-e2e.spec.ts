@@ -20,6 +20,7 @@ function createInMemoryStores() {
   const aiMessages: Array<Record<string, unknown>> = [];
   const assessmentAttempts: Array<Record<string, unknown>> = [];
   const masteryRecords = new Map<string, Record<string, unknown>>();
+  const arSessionRows = new Map<string, Record<string, unknown>>();
   const kv = new Map<string, string>();
 
   const seedAssessments = WAVE_1_ASSESSMENTS_SEED.map((a, idx) => {
@@ -643,6 +644,31 @@ function createInMemoryStores() {
       findMany: async ({ where }: { where: { learnerProfileId: string } }) =>
         Array.from(masteryRecords.values()).filter((r) => r.learnerProfileId === where.learnerProfileId),
     },
+    arSession: {
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        const id = randomUUID();
+        const row = {
+          id,
+          planesDetected: 0,
+          componentsSelectedCount: 0,
+          durationSeconds: 0,
+          trackingFailureReasons: [],
+          startedAt: new Date(),
+          endedAt: null,
+          ...data,
+        };
+        arSessionRows.set(id, row);
+        return row;
+      },
+      findUnique: async ({ where }: { where: { id: string } }) => arSessionRows.get(where.id) ?? null,
+      update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
+        const existing = arSessionRows.get(where.id);
+        if (existing) Object.assign(existing, data);
+        return existing;
+      },
+      findMany: async ({ where }: { where: { learnerProfileId: string } }) =>
+        Array.from(arSessionRows.values()).filter((r) => r.learnerProfileId === where.learnerProfileId),
+    },
   };
 
   const redisClient = {
@@ -1121,5 +1147,51 @@ describe("Sprint 2 HTTP End-to-End Pipeline (CORS + Auth + Context Switcher)", (
     };
     expect(masteryBody.assessmentsCompleted).toBe(1);
     expect(masteryBody.achievements.find((b) => b.id === "first-quiz")?.unlocked).toBe(true);
+
+    // 9. Sprint 8 Privacy-Safe AR Session Telemetry (metadata only; zero camera frames)
+    const arCreateRes = await fetch(`${baseUrl}/ar-sessions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${regBody.tokens.accessToken}`,
+      },
+      body: JSON.stringify({
+        experienceSlug: "human-heart-cutaway",
+        platform: "ANDROID",
+        deviceTier: "LOW",
+        arSupported: true,
+        fallbackTo3d: false,
+        outcome: "ACTIVE",
+      }),
+    });
+    expect(arCreateRes.status).toBe(201);
+    const arCreated = (await arCreateRes.json()) as { id: string; outcome: string };
+    expect(arCreated.outcome).toBe("ACTIVE");
+
+    const arDoneRes = await fetch(`${baseUrl}/ar-sessions/${arCreated.id}/complete`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${regBody.tokens.accessToken}`,
+      },
+      body: JSON.stringify({
+        outcome: "COMPLETED",
+        planesDetected: 2,
+        componentsSelectedCount: 3,
+        durationSeconds: 74,
+        trackingFailureReasons: ["InsufficientLight"],
+      }),
+    });
+    expect(arDoneRes.status).toBe(200);
+    const arDone = (await arDoneRes.json()) as { outcome: string; planesDetected: number };
+    expect(arDone.outcome).toBe("COMPLETED");
+    expect(arDone.planesDetected).toBe(2);
+
+    const arListRes = await fetch(`${baseUrl}/ar-sessions/me`, {
+      headers: { Authorization: `Bearer ${regBody.tokens.accessToken}` },
+    });
+    expect(arListRes.status).toBe(200);
+    const arList = (await arListRes.json()) as Array<{ id: string }>;
+    expect(arList.some((s) => s.id === arCreated.id)).toBe(true);
   });
 });

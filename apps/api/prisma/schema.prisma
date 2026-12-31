@@ -157,6 +157,7 @@ model LearnerProfile {
   aiConversations    AIConversation[]
   assessmentAttempts AssessmentAttempt[]
   masteryRecords     MasteryRecord[]
+  arSessions         ArSession[]
 
   @@index([userId])
   @@map("LearnerProfiles")
@@ -584,4 +585,42 @@ model MasteryRecord {
   @@unique([learnerProfileId, conceptKey])
   @@index([learnerProfileId, subjectSlug])
   @@map("MasteryRecords")
+}
+
+enum ArPlatform {
+  ANDROID
+  IOS
+  WEB_HANDOFF
+}
+
+enum ArSessionOutcome {
+  ACTIVE
+  COMPLETED
+  FALLBACK_3D
+  PERMISSION_DENIED
+  UNSUPPORTED
+  ERROR
+}
+
+model ArSession {
+  id                      String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  learnerProfileId        String           @map("learner_profile_id") @db.Uuid
+  experienceSlug          String           @map("experience_slug")
+  platform                ArPlatform
+  deviceTier              AssetQualityTier @default(MEDIUM) @map("device_tier")
+  arSupported             Boolean          @map("ar_supported")
+  fallbackTo3d            Boolean          @default(false) @map("fallback_to_3d")
+  outcome                 ArSessionOutcome @default(ACTIVE)
+  planesDetected          Int              @default(0) @map("planes_detected")
+  componentsSelectedCount Int              @default(0) @map("components_selected_count")
+  durationSeconds         Int              @default(0) @map("duration_seconds")
+  trackingFailureReasons  String[]         @default([]) @map("tracking_failure_reasons")
+  startedAt               DateTime         @default(now()) @map("started_at") @db.Timestamptz(6)
+  endedAt                 DateTime?        @map("ended_at") @db.Timestamptz(6)
+
+  learnerProfile LearnerProfile @relation(fields: [learnerProfileId], references: [id], onDelete: Cascade)
+
+  @@index([learnerProfileId, startedAt])
+  @@index([experienceSlug, outcome])
+  @@map("ArSessions")
 }
